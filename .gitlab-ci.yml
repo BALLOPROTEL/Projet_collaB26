@@ -82,7 +82,7 @@ quality:
 
   before_script:
     - apt-get update
-    - apt-get install -y ca-certificates curl gnupg jq
+    - apt-get install -y ca-certificates curl gnupg jq socat
 
     - install -m 0755 -d /etc/apt/keyrings
 
@@ -133,13 +133,13 @@ integration:
     DOCKER_DRIVER: overlay2
     BIND_HOST: "0.0.0.0"
 
-    KC_HOSTNAME: "http://docker:8082"
-    KEYCLOAK_ISSUER: "http://docker:8082/realms/collector"
+    KC_HOSTNAME: "http://localhost:8082"
+    KEYCLOAK_ISSUER: "http://localhost:8082/realms/collector"
 
-    CORS_ORIGIN: "http://docker:5173"
+    CORS_ORIGIN: "http://localhost:5173"
 
-    VITE_API_URL: "http://docker:3000/api"
-    VITE_KEYCLOAK_URL: "http://docker:8082"
+    VITE_API_URL: "http://localhost:3000/api"
+    VITE_KEYCLOAK_URL: "http://localhost:8082"
 
     API_URL: "http://docker:3000"
     CATALOG_URL: "http://docker:3001"
@@ -149,8 +149,8 @@ integration:
     RABBITMQ_MANAGEMENT_URL: "http://docker:15674"
     FRONTEND_URL: "http://docker:5173"
 
-    E2E_BASE_URL: "http://docker:5173"
-    E2E_KEYCLOAK_URL: "http://docker:8082"
+    E2E_BASE_URL: "http://localhost:5173"
+    E2E_KEYCLOAK_URL: "http://localhost:8082"
 
   script:
     - echo "=== Installation navigateur Playwright ==="
@@ -160,6 +160,24 @@ integration:
     - docker compose up -d --build
 
     - docker compose ps
+    - echo "=== Proxy localhost pour Playwright ==="
+    - socat TCP-LISTEN:3000,fork,reuseaddr TCP:docker:3000 >/tmp/socat-3000.log 2>&1 &
+    - socat TCP-LISTEN:5173,fork,reuseaddr TCP:docker:5173 >/tmp/socat-5173.log 2>&1 &
+    - socat TCP-LISTEN:8082,fork,reuseaddr TCP:docker:8082 >/tmp/socat-8082.log 2>&1 &
+    - |
+      for i in $(seq 1 30); do
+        if curl -fsS http://localhost:3000/api/health >/dev/null 2>&1 && curl -fsS http://localhost:5173 >/dev/null 2>&1 && curl -fsS http://localhost:8082/realms/collector/.well-known/openid-configuration >/dev/null 2>&1; then
+          echo "Proxy localhost prêt"
+          break
+        fi
+
+        if [ "$i" -eq 30 ]; then
+          echo "ERREUR: proxy localhost indisponible"
+          exit 1
+        fi
+
+        sleep 1
+      done
 
     - echo "=== Recette distribuée ==="
     - bash scripts/test-microservices.sh
