@@ -37,7 +37,7 @@ Le schéma technique détaillé est dans `docs/03-architecture/architecture-tech
 | #3 Architecture macroscopique | ✅ Terminé |
 | #10 Prototype monolithique V1 | ✅ Terminé |
 | #19 Migration microservices | ✅ Terminé |
-| #11 GitLab CI/CD | 🟡 Migration en cours |
+| #11 GitLab CI/CD | ✅ Terminé |
 | #12 Jenkins | 🟡 Implémenté, validation locale restante |
 | #13 Tests | ✅ Terminé |
 | #14 Kubernetes / Kind | 🟡 Conteneurisation terminée, Kind à faire |
