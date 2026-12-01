@@ -165,18 +165,34 @@ integration:
     - socat TCP-LISTEN:5173,fork,reuseaddr TCP:docker:5173 >/tmp/socat-5173.log 2>&1 &
     - socat TCP-LISTEN:8082,fork,reuseaddr TCP:docker:8082 >/tmp/socat-8082.log 2>&1 &
     - |
-      for i in $(seq 1 30); do
-        if curl -fsS http://localhost:3000/api/health >/dev/null 2>&1 && curl -fsS http://localhost:5173 >/dev/null 2>&1 && curl -fsS http://localhost:8082/realms/collector/.well-known/openid-configuration >/dev/null 2>&1; then
+      for i in $(seq 1 90); do
+        API_OK=false
+        WEB_OK=false
+        KC_OK=false
+
+        curl -fsS http://localhost:3000/api/health >/dev/null 2>&1 && API_OK=true
+        curl -fsS http://localhost:5173 >/dev/null 2>&1 && WEB_OK=true
+        curl -fsS http://localhost:8082/realms/collector/.well-known/openid-configuration >/dev/null 2>&1 && KC_OK=true
+
+        if [ "$API_OK" = true ] && [ "$WEB_OK" = true ] && [ "$KC_OK" = true ]; then
           echo "Proxy localhost prêt"
           break
         fi
 
-        if [ "$i" -eq 30 ]; then
+        echo "Attente proxy: API=$API_OK WEB=$WEB_OK KEYCLOAK=$KC_OK ($i/90)"
+
+        if [ "$i" -eq 90 ]; then
           echo "ERREUR: proxy localhost indisponible"
+          echo "--- socat 3000 ---"
+          cat /tmp/socat-3000.log || true
+          echo "--- socat 5173 ---"
+          cat /tmp/socat-5173.log || true
+          echo "--- socat 8082 ---"
+          cat /tmp/socat-8082.log || true
           exit 1
         fi
 
-        sleep 1
+        sleep 2
       done
 
     - echo "=== Recette distribuée ==="
