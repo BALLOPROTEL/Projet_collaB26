@@ -67,7 +67,7 @@ Les informations issues de la production et des démonstrations reviennent vers 
 
 - Pas de développement directement sur `main`.
 - Une branche dédiée par responsable / domaine.
-- Pull Request avant intégration.
+- Merge Request avant intégration.
 - Contrôles automatisés dans le pipeline lorsque cela est possible.
 - Sécurité intégrée dès la conception et dans le pipeline.
 - Tests positionnés avant le déploiement.
