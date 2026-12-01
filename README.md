@@ -93,13 +93,13 @@ Choix :
 
 Pipeline cible :
 
-**Commit / PR → qualité → tests → scans sécurité → build → images → déploiement → smoke tests**
+**Commit / MR → qualité → tests → scans sécurité → build → images → déploiement → smoke tests**
 
 ## Règles Git
 
 - `main` reste la branche d'intégration.
 - Chaque modification significative passe par une branche et une Merge Request.
-- Une PR doit expliquer le besoin, les choix et les éléments testables.
+- Une MR doit expliquer le besoin, les choix et les éléments testables.
 - Les tests automatisés doivent être verts avant fusion.
 
 ## Définition de terminé

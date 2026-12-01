@@ -43,7 +43,7 @@ validate:
     - docker compose config -q
     - docker compose -f compose.jenkins.yaml config -q
 
-    - echo "VALIDATION STRUCTURE: PASS"
+    - 'echo "VALIDATION STRUCTURE: PASS"'
 
 
 quality:
