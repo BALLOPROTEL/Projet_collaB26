@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+const frontendOrigin = new URL(
+  process.env.E2E_BASE_URL ?? "http://localhost:5173"
+).origin;
+
+const keycloakOrigin = new URL(
+  process.env.E2E_KEYCLOAK_URL ?? "http://localhost:8082"
+).origin;
+
 async function login(page, username, password) {
   await page.goto("/");
   await expect(page.locator("#auth-status")).toContainText(
@@ -8,13 +16,13 @@ async function login(page, username, password) {
   );
 
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await page.waitForURL(/localhost:8082/);
+  await page.waitForURL((url) => url.origin === keycloakOrigin);
 
   await page.locator("#username").fill(username);
   await page.locator("#password").fill(password);
 
   await Promise.all([
-    page.waitForURL(/localhost:5173/),
+    page.waitForURL((url) => url.origin === frontendOrigin),
     page.locator("#kc-login").click()
   ]);
 }

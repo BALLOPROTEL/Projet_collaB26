@@ -5,6 +5,5 @@ dist/
 *.log
 .DS_Store
 coverage/
-
-# Generated GitHub Codespaces runtime files
-.codespaces/
+playwright-report/
+test-results/

@@ -37,9 +37,9 @@ Le schéma technique détaillé est dans `docs/03-architecture/architecture-tech
 | #3 Architecture macroscopique | ✅ Terminé |
 | #10 Prototype monolithique V1 | ✅ Terminé |
 | #19 Migration microservices | ✅ Terminé |
-| #11 GitHub Actions | 🟡 En cours |
-| #12 Jenkins | ⏳ À faire |
-| #13 Tests | 🟡 En cours |
+| #11 GitLab CI/CD | 🟡 Migration en cours |
+| #12 Jenkins | 🟡 Implémenté, validation locale restante |
+| #13 Tests | ✅ Terminé |
 | #14 Kubernetes / Kind | 🟡 Conteneurisation terminée, Kind à faire |
 | #5 Sécurité | ⏳ À faire |
 | #6 PPT / démos / soutenance | ⏳ À faire |
@@ -86,7 +86,7 @@ Guide unique de démarrage, de recette et de validation pour toute l'équipe : `
 ## CI/CD et orchestration
 
 Choix :
-- GitHub Actions ;
+- GitLab CI/CD ;
 - Jenkins ;
 - Kubernetes ;
 - Kind pour la démonstration locale.
@@ -98,7 +98,7 @@ Pipeline cible :
 ## Règles Git
 
 - `main` reste la branche d'intégration.
-- Chaque modification significative passe par une branche et une Pull Request.
+- Chaque modification significative passe par une branche et une Merge Request.
 - Une PR doit expliquer le besoin, les choix et les éléments testables.
 - Les tests automatisés doivent être verts avant fusion.
 
