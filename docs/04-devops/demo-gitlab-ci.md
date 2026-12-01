@@ -1,4 +1,4 @@
-# Démonstration GitHub Actions — Collector.shop
+# Démonstration GitLab CI/CD — Collector.shop
 
 ## Objectif
 
@@ -41,7 +41,7 @@ ainsi que Keycloak, USER / ADMIN et le frontend.
 
 Le workflow supporte un déclenchement manuel avec l'option `demo_failure=true`.
 
-Dans GitHub :
+Dans GitLab :
 
 1. ouvrir **Actions** ;
 2. sélectionner **Collector CI** ;

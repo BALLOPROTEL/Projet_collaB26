@@ -102,7 +102,7 @@ test "$USER_ADMIN_STATUS" = "403"   || fail "USER devait recevoir 403 sur /api/a
 echo "PASS: USER refusé sur l'administration (403)"
 
 echo "=== 5/10 - Création d'une annonce dans Listing Service ==="
-TITLE="Recette équipe $(date +%Y%m%d-%H%M%S)"
+TITLE="Recette equipe $(date +%Y%m%d-%H%M%S)"
 DESCRIPTION="Annonce créée par la recette microservices collaborative"
 PRICE="42.50"
 
@@ -110,7 +110,7 @@ CREATED="$(
   curl -fsS -X POST "$API_URL/api/listings"     -H "Authorization: Bearer $USER_TOKEN"     -H "Content-Type: application/json"     -d "{\"title\":\"${TITLE}\",\"description\":\"${DESCRIPTION}\",\"price\":${PRICE}}"
 )"
 
-printf '%s' "$CREATED"   | json_assert 'value.event === "listing.created" && Number.isInteger(value.id) && value.title.startsWith("Recette équipe")'
+printf '%s' "$CREATED"   | json_assert 'value.event === "listing.created" && Number.isInteger(value.id) && value.title.startsWith("Recette equipe")'
 echo "PASS: annonce créée et événement listing.created publié"
 
 echo "=== 6/10 - Vérification côté Listing Service ==="
