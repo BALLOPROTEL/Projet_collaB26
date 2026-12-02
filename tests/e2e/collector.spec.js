@@ -10,10 +10,7 @@ const keycloakOrigin = new URL(
 
 async function login(page, username, password) {
   await page.goto("/");
-  await expect(page.locator("#auth-status")).toContainText(
-    /Catalogue public accessible|Session active/,
-    { timeout: 30_000 }
-  );
+  await expect(page.locator("#auth-status")).toHaveAttribute("data-ready", "true", { timeout: 30_000 });
 
   await page.getByRole("button", { name: "Se connecter" }).click();
   await page.waitForURL((url) => url.origin === keycloakOrigin);
@@ -36,7 +33,7 @@ test("le catalogue public est visible sans authentification", async ({ page }, t
     timeout: 20_000
   }).toBeGreaterThanOrEqual(3);
 
-  await expect(page.locator("#auth-status")).toContainText("Catalogue public accessible");
+  await expect(page.locator("#auth-status")).toHaveAttribute("data-ready", "true");
   await page.screenshot({ path: testInfo.outputPath("ux-catalogue-desktop.png"), fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -48,11 +45,16 @@ test("la fondation visuelle conserve le focus clavier et la largeur du catalogue
   await page.goto("/");
   await expect(page.locator("article.card").first()).toBeVisible();
 
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.keyboard.press("Tab");
-  const signIn = page.getByRole("button", { name: "Se connecter" });
-  await expect(signIn).toBeFocused();
-  await expect(signIn).toHaveCSS("outline-style", "solid");
-  await expect(signIn).toHaveCSS("outline-width", "3px");
+  const catalogueLink = page.getByRole("link", { name: "Catalogue", exact: true });
+  await expect(catalogueLink).toBeFocused();
+  await expect(catalogueLink).toHaveCSS("outline-style", "solid");
+  await expect(catalogueLink).toHaveCSS("outline-width", "3px");
+  await expect(page.getByRole("link", { name: "Mon compte" })).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#catalogue$/);
+  await expect(page.getByRole("heading", { name: "Objets disponibles" })).toBeVisible();
 
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -67,6 +69,8 @@ test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => 
 
   await expect(page.locator("#user-badge")).toContainText("user1");
   await expect(page.locator("#account-panel")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "#account-panel");
+  await expect(page.getByRole("link", { name: "Publier une annonce" })).toHaveAttribute("href", "#listing-panel");
   await expect(page.locator("#listing-panel")).toBeVisible();
   await expect(page.locator("#admin-panel")).toBeHidden();
 
