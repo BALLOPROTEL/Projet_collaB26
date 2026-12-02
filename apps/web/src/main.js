@@ -23,9 +23,14 @@ app.innerHTML = `
   <div class="shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-mark">C</span>
+        <span class="brand-mark" aria-hidden="true">C</span>
         <span>Collector.shop</span>
       </div>
+      <nav class="site-nav" aria-label="Navigation principale">
+        <a href="#catalogue">Catalogue</a>
+        <a id="account-link" href="#account-panel" class="hidden">Mon compte</a>
+        <a id="publish-link" href="#listing-panel" class="hidden">Publier une annonce</a>
+      </nav>
       <div class="actions">
         <span id="user-badge" class="muted">Visiteur</span>
         <button id="login-btn" class="btn">Se connecter</button>
@@ -34,29 +39,25 @@ app.innerHTML = `
     </header>
 
     <main>
-      <section class="hero">
-        <div class="eyebrow">Prototype microservices · projet collaboratif CESI</div>
-        <h1>Des objets rares. Des échanges maîtrisés.</h1>
-        <p>
-          Cette version de démonstration valide le catalogue public, l'authentification,
-          les rôles USER / ADMIN, la création d'une annonce et la communication avec le backend.
-        </p>
-        <div id="auth-status" class="status">Initialisation de l'authentification…</div>
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <div class="eyebrow">Objets de collection</div>
+          <h1 id="page-title">Le catalogue</h1>
+        </div>
+        <p>Disques, jeux, livres et autres objets à collectionner.</p>
+        <div id="auth-status" class="status" role="status"></div>
       </section>
 
-      <section class="content">
+      <section id="catalogue" class="content" aria-labelledby="catalogue-title" tabindex="-1">
         <div class="section-head">
-          <div>
-            <div class="eyebrow">Catalogue public</div>
-            <h2>Objets disponibles</h2>
-          </div>
+          <h2 id="catalogue-title">Objets disponibles</h2>
           <button id="refresh-btn" class="btn secondary">Actualiser</button>
         </div>
 
         <div id="catalog" class="grid"></div>
 
         <div class="panels">
-          <section id="account-panel" class="panel hidden">
+          <section id="account-panel" class="panel hidden" tabindex="-1">
             <h3>Espace utilisateur</h3>
             <p class="muted">
               Cette zone prouve qu'un utilisateur authentifié peut accéder à des fonctions privées.
@@ -64,7 +65,7 @@ app.innerHTML = `
             <pre id="me-output">Chargement…</pre>
           </section>
 
-          <section id="listing-panel" class="panel hidden">
+          <section id="listing-panel" class="panel hidden" tabindex="-1">
             <h3>Créer une annonce</h3>
             <form id="listing-form">
               <input name="title" placeholder="Titre de l'objet" required maxlength="120" />
@@ -88,7 +89,7 @@ app.innerHTML = `
     </main>
 
     <footer>
-      Collector.shop · Prototype pédagogique · Données et comptes de démonstration uniquement.
+      Collector.shop
     </footer>
   </div>
 `;
@@ -100,6 +101,8 @@ const elements = {
   authStatus: document.querySelector("#auth-status"),
   catalog: document.querySelector("#catalog"),
   refresh: document.querySelector("#refresh-btn"),
+  accountLink: document.querySelector("#account-link"),
+  publishLink: document.querySelector("#publish-link"),
   accountPanel: document.querySelector("#account-panel"),
   listingPanel: document.querySelector("#listing-panel"),
   adminPanel: document.querySelector("#admin-panel"),
@@ -115,25 +118,20 @@ function hasRole(role) {
 }
 
 function renderSession() {
-  elements.badge.textContent = state.authenticated
-    ? `${state.username} · ${state.roles.join(", ")}`
-    : "Visiteur";
+  elements.badge.textContent = state.authenticated ? state.username : "Visiteur";
 
   elements.login.classList.toggle("hidden", state.authenticated);
   elements.logout.classList.toggle("hidden", !state.authenticated);
+  elements.accountLink.classList.toggle("hidden", !state.authenticated);
+  elements.publishLink.classList.toggle("hidden", !state.authenticated);
   elements.accountPanel.classList.toggle("hidden", !state.authenticated);
   elements.listingPanel.classList.toggle("hidden", !state.authenticated);
   elements.adminPanel.classList.toggle("hidden", !hasRole("ADMIN"));
 
-  if (!state.authReady) {
-    elements.authStatus.textContent = "Authentification indisponible pour le moment.";
-  } else if (state.authenticated) {
-    elements.authStatus.textContent =
-      "Session active : les routes privées peuvent être testées.";
-  } else {
-    elements.authStatus.textContent =
-      "Catalogue public accessible. Connectez-vous pour tester les fonctions privées.";
-  }
+  elements.authStatus.dataset.ready = String(state.authReady);
+  elements.authStatus.textContent = state.authReady
+    ? ""
+    : "La connexion est indisponible pour le moment.";
 }
 
 async function ensureFreshToken() {
