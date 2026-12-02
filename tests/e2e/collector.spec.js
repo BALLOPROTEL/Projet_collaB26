@@ -36,6 +36,8 @@ test("le catalogue public est visible sans authentification", async ({ page }, t
   }).toBeGreaterThanOrEqual(3);
 
   await expect(page.locator("#auth-status")).toHaveAttribute("data-ready", "true");
+  await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
+  await expect(page.locator("#profile-menu-wrap")).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("ux-catalogue-desktop.png"), fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -49,11 +51,11 @@ test("la fondation visuelle conserve le focus clavier et la largeur du catalogue
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.keyboard.press("Tab");
-  const catalogueLink = page.getByRole("link", { name: "Catalogue", exact: true });
-  await expect(catalogueLink).toBeFocused();
-  await expect(catalogueLink).toHaveCSS("outline-style", "solid");
-  await expect(catalogueLink).toHaveCSS("outline-width", "3px");
-  await expect(page.getByRole("link", { name: "Mon compte" })).toBeHidden();
+  const skipLink = page.getByRole("link", { name: "Aller au catalogue" });
+  await expect(skipLink).toBeFocused();
+  await expect(skipLink).toHaveCSS("outline-style", "solid");
+  await expect(skipLink).toHaveCSS("outline-width", "3px");
+  await expect(page.locator("#profile-menu-wrap")).toBeHidden();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#catalogue$/);
   await expect(page.getByRole("heading", { name: "Objets disponibles" })).toBeVisible();
@@ -131,10 +133,21 @@ test("le catalogue distingue une liste vide d’une erreur et permet de réessay
 test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => {
   await login(page, "user1", "User123!");
 
-  await expect(page.locator("#user-badge")).toContainText("user1");
+  await expect(page.getByRole("button", { name: "Se connecter" })).toBeHidden();
+  await expect(page.locator("#profile-trigger")).toBeVisible();
+  await expect(page.locator("#profile-trigger-label")).toHaveText("user1");
   await expect(page.locator("#account-panel")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "#account-panel");
-  await expect(page.getByRole("link", { name: "Publier une annonce" })).toHaveAttribute("href", "#listing-panel");
+
+  await page.locator("#profile-trigger").click();
+  await expect(page.locator("#profile-menu")).toBeVisible();
+  await expect(page.locator("#profile-menu").getByRole("link", { name: "Mon profil" })).toHaveAttribute("href", "#account-panel");
+  await expect(page.locator("#profile-menu").getByRole("link", { name: "Publier une annonce" })).toHaveAttribute("href", "#listing-panel");
+  await expect(page.locator("#profile-admin-link")).toBeHidden();
+  await expect(page.locator("#profile-logout")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#profile-menu")).toBeHidden();
+  await expect(page.locator("#profile-trigger")).toBeFocused();
   await expect(page.locator("#listing-panel")).toBeVisible();
   await expect(page.locator("#admin-panel")).toBeHidden();
   await expect(page.locator("#account-panel pre")).toHaveCount(0);
@@ -199,9 +212,15 @@ test("USER publie une photo qui reste visible dans le catalogue public", async (
 test("ADMIN accède à une vue d'administration lisible", async ({ page }, testInfo) => {
   await login(page, "admin1", "Admin123!");
 
-  await expect(page.locator("#user-badge")).toContainText("admin1");
+  await expect(page.locator("#profile-trigger-label")).toHaveText("admin1");
   await expect(page.locator("#admin-panel")).toBeVisible();
   await expect(page.locator("#admin-panel pre")).toHaveCount(0);
+
+  await page.locator("#profile-trigger").click();
+  await expect(page.locator("#profile-menu")).toBeVisible();
+  await expect(page.locator("#profile-admin-link")).toBeVisible();
+  await expect(page.locator("#profile-admin-link")).toHaveAttribute("href", "#admin-panel");
+  await page.keyboard.press("Escape");
   await expect(page.locator("#me-output")).toContainText("Administrateur");
 
   await page.locator("#admin-panel").getByRole("button", { name: "Actualiser" }).click();
