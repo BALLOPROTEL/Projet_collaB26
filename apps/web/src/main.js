@@ -22,9 +22,9 @@ const app = document.querySelector("#app");
 app.innerHTML = `
   <div class="shell">
     <header class="topbar">
-      <div class="brand">
+      <div class="brand" aria-label="Collector.shop">
         <span class="brand-mark" aria-hidden="true">C</span>
-        <span>Collector.shop</span>
+        <span class="brand-name">Collector.shop</span>
       </div>
       <nav class="site-nav" aria-label="Navigation principale">
         <a href="#catalogue">Catalogue</a>
@@ -40,17 +40,29 @@ app.innerHTML = `
 
     <main>
       <section class="hero" aria-labelledby="page-title">
-        <div>
-          <div class="eyebrow">Objets de collection</div>
-          <h1 id="page-title">Le catalogue</h1>
+        <div class="hero-copy">
+          <div class="eyebrow">Marketplace de collection</div>
+          <h1 id="page-title">Des pièces qui méritent une deuxième histoire.</h1>
+          <p>
+            Parcourez les objets proposés par la communauté et publiez les vôtres
+            lorsque vous êtes connecté.
+          </p>
+          <div id="auth-status" class="status" role="status"></div>
         </div>
-        <p>Disques, jeux, livres et autres objets à collectionner.</p>
-        <div id="auth-status" class="status" role="status"></div>
+        <aside class="hero-note" aria-label="À propos du catalogue">
+          <span class="hero-note-label">Collector.shop</span>
+          <p>Une sélection simple, lisible et centrée sur les objets.</p>
+          <a href="#catalogue">Voir les annonces</a>
+        </aside>
       </section>
 
       <section id="catalogue" class="content" aria-labelledby="catalogue-title" tabindex="-1">
         <div class="section-head">
-          <h2 id="catalogue-title">Objets disponibles</h2>
+          <div>
+            <div class="eyebrow">Catalogue</div>
+            <h2 id="catalogue-title">Objets disponibles</h2>
+            <p id="catalog-count" class="catalog-count" aria-live="polite"></p>
+          </div>
           <button id="refresh-btn" class="btn secondary">Actualiser</button>
         </div>
 
@@ -61,7 +73,7 @@ app.innerHTML = `
           <section id="account-panel" class="panel hidden" tabindex="-1">
             <h3>Espace utilisateur</h3>
             <p class="muted">
-              Cette zone prouve qu'un utilisateur authentifié peut accéder à des fonctions privées.
+              Retrouvez ici les informations liées à votre session et à votre activité.
             </p>
             <pre id="me-output">Chargement…</pre>
           </section>
@@ -80,17 +92,18 @@ app.innerHTML = `
           <section id="admin-panel" class="panel hidden">
             <h3>Espace administration</h3>
             <p class="muted">
-              Ce bloc est visible uniquement avec le rôle ADMIN.
+              Consultez les informations réservées à l'administration.
             </p>
-            <button id="admin-check-btn" class="btn">Tester l'accès admin</button>
-            <pre id="admin-output">Aucun test lancé.</pre>
+            <button id="admin-check-btn" class="btn" aria-label="Tester l'accès admin">Afficher les statistiques</button>
+            <pre id="admin-output">Aucune donnée chargée.</pre>
           </section>
         </div>
       </section>
     </main>
 
     <footer>
-      Collector.shop
+      <span class="footer-brand">Collector.shop</span>
+      <span>Marketplace d’objets de collection.</span>
     </footer>
   </div>
 `;
@@ -102,6 +115,7 @@ const elements = {
   authStatus: document.querySelector("#auth-status"),
   catalog: document.querySelector("#catalog"),
   catalogStatus: document.querySelector("#catalog-status"),
+  catalogCount: document.querySelector("#catalog-count"),
   refresh: document.querySelector("#refresh-btn"),
   accountLink: document.querySelector("#account-link"),
   publishLink: document.querySelector("#publish-link"),
@@ -177,17 +191,21 @@ function formatPrice(value) {
 
 let catalogRequest = 0;
 
-function attachCatalogPhoto(card, photoUrl) {
+function attachCatalogPhoto(card, photoUrl, title) {
   if (typeof photoUrl !== "string" || !/^\/api\/listings\/[A-Za-z0-9_-]+\/photo$/.test(photoUrl)) return;
 
   const image = document.createElement("img");
   image.className = "card-photo";
-  image.alt = "";
+  image.alt = `Photo de ${title}`;
   image.hidden = true;
   image.decoding = "async";
-  image.addEventListener("load", () => { image.hidden = false; }, { once: true });
+  image.loading = "lazy";
+  image.addEventListener("load", () => {
+    card.classList.add("has-photo");
+    image.hidden = false;
+  }, { once: true });
   image.addEventListener("error", () => image.remove(), { once: true });
-  card.querySelector(".card-content").append(image);
+  card.prepend(image);
   image.src = new URL(photoUrl, new URL(API_URL, window.location.href)).href;
 }
 
@@ -205,27 +223,30 @@ async function loadCatalog() {
       const title = escapeHtml(item.title);
       return `
         <article class="card">
-          <div class="card-content">
-            <div class="card-copy">
-              <h3>${title}</h3>
-              <p class="muted">${escapeHtml(item.description)}</p>
+          <div class="card-body">
+            <p class="card-seller">Proposé par ${escapeHtml(item.seller)}</p>
+            <h3>${title}</h3>
+            <p class="card-description">${escapeHtml(item.description)}</p>
+            <div class="card-footer">
+              <span class="price-label">Prix</span>
+              <div class="price">${formatPrice(item.price)}</div>
             </div>
-          </div>
-          <div class="card-footer">
-            <p class="muted">Vendeur : ${escapeHtml(item.seller)}</p>
-            <div class="price">${formatPrice(item.price)}</div>
           </div>
         </article>
       `;
     }).join("");
 
     [...elements.catalog.children].forEach((card, index) => {
-      attachCatalogPhoto(card, items[index].photoUrl);
+      attachCatalogPhoto(card, items[index].photoUrl, items[index].title);
     });
+    elements.catalogCount.textContent = items.length
+      ? `${items.length} annonce${items.length > 1 ? "s" : ""}`
+      : "";
     elements.catalogStatus.textContent = items.length ? "" : "Aucune annonce pour le moment.";
   } catch {
     if (request !== catalogRequest) return;
     elements.catalog.replaceChildren();
+    elements.catalogCount.textContent = "";
     elements.catalogStatus.textContent = "Impossible de charger les annonces. Réessaie avec le bouton Actualiser.";
   } finally {
     if (request === catalogRequest) elements.catalog.setAttribute("aria-busy", "false");
