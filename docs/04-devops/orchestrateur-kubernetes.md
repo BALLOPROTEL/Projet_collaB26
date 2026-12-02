@@ -72,15 +72,24 @@ Participe à la connectivité réseau des services sur le nœud.
 ### Pods
 Unités d'exécution dans lesquelles les composants du prototype seront lancés.
 
-## Utilisation prévue pour Collector.shop
+## Déploiement réel de Collector.shop
 
-Le prototype pourra être découpé au minimum en :
-- application/API ;
-- service d'identité ;
-- base de données de démonstration ;
-- éventuellement frontend séparé.
+Le prototype est désormais déployable sur Kind avec les composants réellement implémentés :
 
-L'objectif pédagogique n'est pas de construire une plateforme de production complète, mais de montrer le fonctionnement général de l'orchestration et du déploiement.
+- Frontend Web ;
+- API Gateway ;
+- Catalog Service ;
+- Listing Service ;
+- Notification Service ;
+- RabbitMQ ;
+- Redis ;
+- Keycloak ;
+- PostgreSQL Catalog ;
+- PostgreSQL Listing.
+
+Les manifests sont regroupés dans `infra/k8s/`. Les scripts `scripts/kind-up.sh`, `scripts/kind-smoke.sh` et `scripts/kind-down.sh` permettent respectivement de créer/déployer, recetter et supprimer l'environnement.
+
+L'objectif reste pédagogique : les données utilisent des volumes éphémères dans Kind. La persistance de production, la haute disponibilité et l'autoscaling ne sont pas revendiqués dans ce prototype.
 
 ## Observabilité prévue
 
@@ -89,3 +98,17 @@ Le pipeline et l'environnement devront fournir au minimum :
 - statut de santé de l'application ;
 - visibilité sur le statut des workloads ;
 - éléments suffisants pour expliquer comment une supervision plus complète serait ajoutée.
+
+## Démonstration locale
+
+Le guide exécutable est disponible dans `docs/04-devops/demo-kind.md`.
+
+Séquence courte :
+
+```bash
+bash scripts/kind-up.sh
+bash scripts/kind-smoke.sh
+bash scripts/kind-down.sh
+```
+
+La recette Kind réutilise la recette microservices commune et ajoute une validation ciblée du cache Redis.
