@@ -44,6 +44,24 @@ test("le catalogue public est visible sans authentification", async ({ page }, t
   await page.screenshot({ path: testInfo.outputPath("ux-catalogue-mobile.png"), fullPage: true });
 });
 
+test("la fondation visuelle conserve le focus clavier et la largeur du catalogue", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("article.card").first()).toBeVisible();
+
+  await page.keyboard.press("Tab");
+  const signIn = page.getByRole("button", { name: "Se connecter" });
+  await expect(signIn).toBeFocused();
+  await expect(signIn).toHaveCSS("outline-style", "solid");
+  await expect(signIn).toHaveCSS("outline-width", "3px");
+
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(async () => page.evaluate(() =>
+      document.documentElement.scrollWidth <= document.documentElement.clientWidth
+    )).toBe(true);
+  }
+});
+
 test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => {
   await login(page, "user1", "User123!");
 
