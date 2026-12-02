@@ -54,7 +54,8 @@ app.innerHTML = `
           <button id="refresh-btn" class="btn secondary">Actualiser</button>
         </div>
 
-        <div id="catalog" class="grid"></div>
+        <p id="catalog-status" class="catalog-status" role="status"></p>
+        <div id="catalog" class="grid" aria-busy="false"></div>
 
         <div class="panels">
           <section id="account-panel" class="panel hidden" tabindex="-1">
@@ -100,6 +101,7 @@ const elements = {
   badge: document.querySelector("#user-badge"),
   authStatus: document.querySelector("#auth-status"),
   catalog: document.querySelector("#catalog"),
+  catalogStatus: document.querySelector("#catalog-status"),
   refresh: document.querySelector("#refresh-btn"),
   accountLink: document.querySelector("#account-link"),
   publishLink: document.querySelector("#publish-link"),
@@ -173,27 +175,60 @@ function formatPrice(value) {
   }).format(value);
 }
 
+let catalogRequest = 0;
+
+function attachCatalogPhoto(card, photoUrl) {
+  if (typeof photoUrl !== "string" || !/^\/api\/listings\/[A-Za-z0-9_-]+\/photo$/.test(photoUrl)) return;
+
+  const image = document.createElement("img");
+  image.className = "card-photo";
+  image.alt = "";
+  image.hidden = true;
+  image.decoding = "async";
+  image.addEventListener("load", () => { image.hidden = false; }, { once: true });
+  image.addEventListener("error", () => image.remove(), { once: true });
+  card.querySelector(".card-content").append(image);
+  image.src = new URL(photoUrl, new URL(API_URL, window.location.href)).href;
+}
+
 async function loadCatalog() {
-  elements.catalog.innerHTML = "<p>Chargement du catalogue…</p>";
+  const request = ++catalogRequest;
+  elements.catalog.setAttribute("aria-busy", "true");
+  elements.catalogStatus.textContent = "Chargement des annonces…";
 
   try {
     const items = await apiFetch("/catalog");
-    elements.catalog.innerHTML = items
-      .map(
-        (item) => `
-          <article class="card">
-            <div class="thumb" aria-hidden="true">✦</div>
-            <h3>${escapeHtml(item.title)}</h3>
-            <p class="muted">${escapeHtml(item.description)}</p>
-            <div class="price">${formatPrice(item.price)}</div>
+    if (request !== catalogRequest) return;
+    if (!Array.isArray(items)) throw new TypeError("Invalid catalogue");
+
+    elements.catalog.innerHTML = items.map((item) => {
+      const title = escapeHtml(item.title);
+      return `
+        <article class="card">
+          <div class="card-content">
+            <div class="card-copy">
+              <h3>${title}</h3>
+              <p class="muted">${escapeHtml(item.description)}</p>
+            </div>
+          </div>
+          <div class="card-footer">
             <p class="muted">Vendeur : ${escapeHtml(item.seller)}</p>
-          </article>
-        `
-      )
-      .join("");
-  } catch (error) {
-    elements.catalog.innerHTML =
-      `<p>Impossible de charger le catalogue : ${escapeHtml(error.message)}</p>`;
+            <div class="price">${formatPrice(item.price)}</div>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    [...elements.catalog.children].forEach((card, index) => {
+      attachCatalogPhoto(card, items[index].photoUrl);
+    });
+    elements.catalogStatus.textContent = items.length ? "" : "Aucune annonce pour le moment.";
+  } catch {
+    if (request !== catalogRequest) return;
+    elements.catalog.replaceChildren();
+    elements.catalogStatus.textContent = "Impossible de charger les annonces. Réessaie avec le bouton Actualiser.";
+  } finally {
+    if (request === catalogRequest) elements.catalog.setAttribute("aria-busy", "false");
   }
 }
 
