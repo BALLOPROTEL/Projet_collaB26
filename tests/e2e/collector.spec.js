@@ -122,6 +122,12 @@ test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => 
   await expect(page.getByRole("link", { name: "Publier une annonce" })).toHaveAttribute("href", "#listing-panel");
   await expect(page.locator("#listing-panel")).toBeVisible();
   await expect(page.locator("#admin-panel")).toBeHidden();
+  await expect(page.locator("#account-panel pre")).toHaveCount(0);
+  await expect(page.locator("#me-output")).toContainText("Connecté en tant que");
+  await expect(page.locator("#me-output")).toContainText("Membre");
+  await expect(page.getByLabel("Titre de l’objet")).toBeVisible();
+  await expect(page.getByLabel("Description")).toBeVisible();
+  await expect(page.getByLabel("Prix")).toBeVisible();
 
   const title = `E2E Collector ${Date.now()}`;
 
@@ -133,9 +139,10 @@ test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => 
   await page.getByRole("button", { name: "Publier l'annonce" }).click();
 
   await expect(page.locator("#listing-message")).toContainText(
-    "Annonce créée et projetée dans le catalogue via RabbitMQ.",
+    "Votre annonce est maintenant visible dans le catalogue.",
     { timeout: 20_000 }
   );
+  await expect(page.locator("#listing-message")).toHaveClass(/is-success/);
 
   const card = page.locator("article.card").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
   await expect(card).toBeVisible();
@@ -174,14 +181,17 @@ test("USER publie une photo qui reste visible dans le catalogue public", async (
   }
 });
 
-test("ADMIN accède à la route d'administration", async ({ page }) => {
+test("ADMIN accède à une vue d'administration lisible", async ({ page }, testInfo) => {
   await login(page, "admin1", "Admin123!");
 
   await expect(page.locator("#user-badge")).toContainText("admin1");
   await expect(page.locator("#admin-panel")).toBeVisible();
+  await expect(page.locator("#admin-panel pre")).toHaveCount(0);
+  await expect(page.locator("#me-output")).toContainText("Administrateur");
 
-  await page.getByRole("button", { name: "Tester l'accès admin" }).click();
-  await expect(page.locator("#admin-output")).toContainText(
-    "Admin access granted"
-  );
+  await page.locator("#admin-panel").getByRole("button", { name: "Actualiser" }).click();
+  await expect(page.locator("#admin-output")).toContainText("Annonces publiées");
+  await expect(page.locator("#admin-output .stat-value")).toHaveText(/^\d+$/);
+
+  await page.screenshot({ path: testInfo.outputPath("ux-admin.png"), fullPage: true });
 });
