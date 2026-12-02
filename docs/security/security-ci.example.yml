@@ -1,0 +1,43 @@
+# Proposition à valider avec Nouhaila. Ne s'exécute pas sans inclusion explicite.
+# Dans .gitlab-ci.yml, include: [{ local: 'docs/security/security-ci.example.yml' }]
+# Versions indicatives à vérifier / actualiser et épingler par digest avant activation.
+# Stage quality existe sur main. Ces jobs de calibration ne sont pas des gates obligatoires.
+security_gitleaks_preview:
+  stage: quality
+  image:
+    name: zricethezav/gitleaks:v8.24.2
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - mkdir -p security-reports
+    - gitleaks git --redact=100 --report-format json --report-path security-reports/gitleaks.json .
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - security-reports/gitleaks.json
+  allow_failure: true
+  when: manual
+
+security_trivy_config_preview:
+  stage: quality
+  image:
+    name: aquasec/trivy:0.61.1
+    entrypoint: [""]
+  script:
+    - mkdir -p security-reports
+    - trivy config --severity HIGH,CRITICAL --exit-code 1 --format json --output security-reports/trivy-config.json .
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - security-reports/trivy-config.json
+  allow_failure: true
+  when: manual
+
+# Après calibration, transformer les contrôles approuvés en jobs automatiques
+# bloquants (supprimer when: manual et allow_failure: true), et configurer
+# les rapports avec accès restreint avant exécution sur des données réelles.
+# Le scan image et ZAP doivent être raccordés au cycle de vie de Docker
+# dans le job integration existant ; ne pas créer un déploiement concurrent.
