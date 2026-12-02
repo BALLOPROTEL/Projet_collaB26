@@ -60,9 +60,24 @@ test("la fondation visuelle conserve le focus clavier et la largeur du catalogue
 
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect.poll(async () => page.evaluate(() =>
-      document.documentElement.scrollWidth <= document.documentElement.clientWidth
-    )).toBe(true);
+    const overflow = await page.evaluate(() => {
+      const viewport = document.documentElement.clientWidth;
+      return [...document.querySelectorAll("body *")]
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.right > viewport + 1 || rect.left < -1;
+        })
+        .slice(0, 10)
+        .map((element) => ({
+          tag: element.tagName,
+          id: element.id,
+          className: String(element.className),
+          left: Math.round(element.getBoundingClientRect().left),
+          right: Math.round(element.getBoundingClientRect().right),
+          viewport
+        }));
+    });
+    expect(overflow, `Débordement horizontal à ${width}px`).toEqual([]);
   }
 });
 

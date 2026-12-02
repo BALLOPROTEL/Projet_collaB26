@@ -240,15 +240,12 @@ function attachCatalogPhoto(card, photoUrl, title) {
   const image = document.createElement("img");
   image.className = "card-photo";
   image.alt = `Photo de ${title}`;
-  image.hidden = true;
   image.decoding = "async";
-  image.loading = "lazy";
   image.addEventListener("load", () => {
     card.classList.add("has-photo");
-    image.hidden = false;
+    card.prepend(image);
   }, { once: true });
   image.addEventListener("error", () => image.remove(), { once: true });
-  card.prepend(image);
   image.src = new URL(photoUrl, new URL(API_URL, window.location.href)).href;
 }
 
