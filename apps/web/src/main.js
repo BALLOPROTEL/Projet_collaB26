@@ -17,11 +17,11 @@ const state = {
   username: null,
   roles: [],
   authReady: false
-app.innerHTML = renderAppShell();lan.</span>
-      </div>
-    </footer>
-  </div>
-`
+};
+
+const app = document.querySelector("#app");
+
+app.innerHTML = renderAppShell();
 
 const elements = {
   login: document.querySelector("#login-btn"),
