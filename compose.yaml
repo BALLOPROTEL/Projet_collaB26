@@ -67,6 +67,15 @@ services:
     ports:
       - "${BIND_HOST:-127.0.0.1}:8082:8080"
 
+  redis:
+    image: redis:7-alpine
+    container_name: collector-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   catalog-service:
     build:
       context: .
@@ -82,6 +91,8 @@ services:
       catalog-db:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3001/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
