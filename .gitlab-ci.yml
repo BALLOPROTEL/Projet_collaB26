@@ -212,11 +212,14 @@ integration:
     - npm run test:e2e
 
   after_script:
-    - docker compose logs --no-color > docker-compose.log 2>&1 || true
+    - |
+      if [ "$CI_JOB_STATUS" != "success" ]; then
+        docker compose logs --no-color > docker-compose.log 2>&1 || true
+      fi
     - docker compose down -v --remove-orphans || true
 
   artifacts:
-    when: on_failure
+    when: always
     expire_in: 7 days
 
     paths:
