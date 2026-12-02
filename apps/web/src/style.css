@@ -1225,6 +1225,10 @@ input[type="file"]::file-selector-button {
     min-height: 17rem;
   }
 
+  .hero-art-ring-large {
+    right: 0;
+  }
+
   .hero-art-card-main {
     left: 2rem;
     right: auto;
