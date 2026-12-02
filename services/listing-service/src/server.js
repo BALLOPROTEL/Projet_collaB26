@@ -3,6 +3,7 @@ import express from "express";
 import { initDb, pool } from "./db.js";
 import { requireAuth, requireRole } from "./auth.js";
 import { getRoles } from "./roles.js";
+import { decodeListingPhoto } from "./photo.js";
 import { connectPublisher, publishListingCreated, rabbitConnected } from "./messaging.js";
 
 const app = express();
@@ -34,6 +35,20 @@ app.get("/listings", async (_req, res, next) => {
   }
 });
 
+app.get("/listings/:id/photo", async (req, res, next) => {
+  const { id } = req.params;
+  if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647) return res.sendStatus(404);
+  try {
+    const { rows } = await pool.query("SELECT photo FROM listings WHERE id = $1", [id]);
+    const photo = rows[0]?.photo;
+    if (!photo) return res.sendStatus(404);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    return res.type("image/webp").send(photo);
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.get("/me", requireAuth, (req, res) => {
   res.json({
     username: req.user.preferred_username ?? req.user.sub,
@@ -58,22 +73,29 @@ app.post("/listings", requireAuth, async (req, res, next) => {
       });
     }
 
+    let photo = null;
+    if (req.body.photo !== undefined) {
+      photo = decodeListingPhoto(req.body.photo);
+      if (!photo) return res.status(400).json({ error: "La photo ne peut pas être utilisée." });
+    }
+
     const seller = req.user.preferred_username ?? req.user.sub;
     const priceCents = Math.round(price * 100);
 
     const { rows } = await pool.query(
-      `INSERT INTO listings (title, description, price_cents, seller)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO listings (title, description, price_cents, seller, photo)
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING id, title, description, price_cents, seller, created_at`,
-      [title, description, priceCents, seller]
+      [title, description, priceCents, seller, photo]
     );
 
     const listing = rows[0];
-    await publishListingCreated(listing);
+    await publishListingCreated(photo ? { ...listing, hasPhoto: true } : listing);
 
     res.status(201).json({
       ...listing,
       price: listing.price_cents / 100,
+      ...(photo ? { photoUrl: "/api/listings/" + listing.id + "/photo" } : {}),
       event: "listing.created"
     });
   } catch (error) {
