@@ -8,10 +8,26 @@ NOTIFICATION_URL="${NOTIFICATION_URL:-http://localhost:3003}"
 KEYCLOAK_URL="${KEYCLOAK_URL:-http://localhost:8082}"
 RABBITMQ_MANAGEMENT_URL="${RABBITMQ_MANAGEMENT_URL:-http://localhost:15674}"
 FRONTEND_URL="${FRONTEND_URL:-http://localhost:5173}"
+RABBITMQ_RUNTIME="${RABBITMQ_RUNTIME:-docker}"
+K8S_NAMESPACE="${K8S_NAMESPACE:-collector}"
 
 fail() {
   echo "FAIL: $*" >&2
   exit 1
+}
+
+rabbit_exec() {
+  case "$RABBITMQ_RUNTIME" in
+    docker)
+      docker exec collector-rabbitmq "$@"
+      ;;
+    kubernetes)
+      kubectl exec -n "$K8S_NAMESPACE" deployment/rabbitmq -- "$@"
+      ;;
+    *)
+      fail "RABBITMQ_RUNTIME inconnu: $RABBITMQ_RUNTIME"
+      ;;
+  esac
 }
 
 json_assert() {
@@ -126,10 +142,10 @@ curl -fsS "$API_URL/api/listings"   | TITLE="$TITLE" node -e '
 echo "PASS: annonce présente dans la source de vérité Listing"
 
 echo "=== 7/10 - Vérification RabbitMQ ==="
-docker exec collector-rabbitmq rabbitmq-diagnostics -q ping >/dev/null \
+rabbit_exec rabbitmq-diagnostics -q ping >/dev/null \
   || fail "RabbitMQ ne répond pas au ping"
 
-QUEUES="$(docker exec collector-rabbitmq rabbitmqctl list_queues name)"
+QUEUES="$(rabbit_exec rabbitmqctl list_queues name)"
 printf '%s\n' "$QUEUES" | grep -q "catalog.listing-created" \
   || fail "queue catalog.listing-created absente"
 printf '%s\n' "$QUEUES" | grep -q "notification.listing-created" \

@@ -198,6 +198,9 @@ integration:
     - echo "=== Recette distribuée ==="
     - bash scripts/test-microservices.sh
 
+    - echo "=== Test Redis ciblé ==="
+    - npm run test:redis
+
     - echo "=== Tests E2E Playwright ==="
     - npm run test:e2e
 

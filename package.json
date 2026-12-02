@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "test:perf": "node scripts/test-performance.mjs",
     "ci:demo-failure": "node scripts/ci-demo-failure.mjs",
-    "build": "npm --workspaces --if-present run build"
+    "build": "npm --workspaces --if-present run build",
+    "test:redis": "node scripts/test-redis-cache.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.50.0",
