@@ -29,7 +29,7 @@ async function getCatalog() {
 }
 
 async function tokenForUser() {
-  const params = new URLSearchParams({
+  const params = new globalThis.URLSearchParams({
     client_id: "collector-web",
     grant_type: "password",
     username: "user1",
