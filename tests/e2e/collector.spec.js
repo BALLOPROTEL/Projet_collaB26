@@ -27,6 +27,8 @@ async function login(page, username, password) {
 test("le catalogue public est visible sans authentification", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await expect(page).toHaveTitle("Collector.shop — Objets de collection");
+  await expect(page.getByRole("heading", { name: "Des pièces qui méritent une deuxième histoire." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Objets disponibles" })).toBeVisible();
 
   await expect.poll(async () => page.locator("article.card").count(), {
@@ -81,6 +83,7 @@ test("le catalogue conserve les cartes sans photo et avec une photo indisponible
   await page.goto("/");
   const cards = page.locator("article.card");
   await expect(cards.locator("h3")).toHaveText(entries.map((entry) => entry.title));
+  await expect(page.locator("#catalog-count")).toHaveText("3 annonces");
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(cards.nth(0).locator("img")).toBeVisible();
