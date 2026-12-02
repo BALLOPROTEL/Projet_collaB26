@@ -150,7 +150,13 @@ test("USER publie une photo qui reste visible dans le catalogue public", async (
     mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAFQAAABGCAIAAADdFyQGAAAA/klEQVR4nO2bzQkCMRhEXbEir7ZhDRawhWwB1uDRFryKHdiKh4AEBDeHcT7kzTstu5DkZUJ+IDs9H9cNlW11AyqJPJXIU4k8lchTiTyVnbzEy2mWl9k4nhdtgZPwYPM77R5hF6CHvUzeE7u2oiRPJfJUIk8FLa/f3g4y3+7v5+WwL2lDgXyv3b/xd4F72H+aj3z6EVb5VT2zP3rC88kPpuoMP8lTibyFwWXcudoneRerqZo3ee7kv+j5t7cFe/smCT3YNKqEezLhUYk8lchTiTyVyFOJPJXIU4k8lchTiTyVyCuQ3wc3VIROXnnfvgH92eDvQA/7yFOJPJXIU3kBDnE4GoVi3EgAAAAASUVORK5CYII=", "base64")
   });
+  const publication = page.waitForResponse((response) =>
+    response.request().method() === "POST" && new URL(response.url()).pathname === "/api/listings"
+  );
   await page.getByRole("button", { name: "Publier l'annonce" }).click();
+  const response = await publication;
+  expect(response.status(), "Réponse de la publication : " + await response.text()).toBe(201);
+  expect((await response.json()).photoUrl).toMatch(/\/api\/listings\/\d+\/photo$/);
   const card = page.locator("article.card").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
   await expect(card.locator("img")).toBeVisible({ timeout: 20_000 });
   await expect(card.locator("img")).toHaveAttribute("src", /\/api\/listings\/\d+\/photo$/);
