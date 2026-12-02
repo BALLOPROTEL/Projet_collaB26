@@ -27,6 +27,7 @@ export async function initDb() {
           UNIQUE(source, source_id)
         )
       `);
+      await pool.query("ALTER TABLE catalog_items ADD COLUMN IF NOT EXISTS has_photo BOOLEAN NOT NULL DEFAULT FALSE");
       const { rows } = await pool.query("SELECT COUNT(*)::int AS count FROM catalog_items");
       if (rows[0].count === 0) {
         const seed = [
@@ -53,13 +54,14 @@ export async function initDb() {
 
 export async function projectListing(event) {
   await pool.query(
-    `INSERT INTO catalog_items (source, source_id, title, description, price_cents, seller, created_at)
-     VALUES ('listing', $1, $2, $3, $4, $5, $6)
+    `INSERT INTO catalog_items (source, source_id, title, description, price_cents, seller, created_at, has_photo)
+     VALUES ('listing', $1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (source, source_id) DO UPDATE SET
        title = EXCLUDED.title,
        description = EXCLUDED.description,
        price_cents = EXCLUDED.price_cents,
-       seller = EXCLUDED.seller`,
-    [String(event.id), event.title, event.description, event.price_cents, event.seller, event.created_at]
+       seller = EXCLUDED.seller,
+       has_photo = EXCLUDED.has_photo`,
+    [String(event.id), event.title, event.description, event.price_cents, event.seller, event.created_at, event.hasPhoto === true]
   );
 }

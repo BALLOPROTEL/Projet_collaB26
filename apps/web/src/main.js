@@ -84,6 +84,9 @@ app.innerHTML = `
               <input name="title" placeholder="Titre de l'objet" required maxlength="120" />
               <textarea name="description" placeholder="Description" required></textarea>
               <input name="price" type="number" step="0.01" min="0" placeholder="Prix en €" required />
+              <label for="listing-photo">Photo (facultative)</label>
+              <input id="listing-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" />
+              <small id="photo-help" class="muted">JPG, PNG ou WebP, 10 Mo maximum. La photo est redimensionnée avant envoi.</small>
               <button class="btn" type="submit">Publier l'annonce</button>
             </form>
             <p id="listing-message" class="muted"></p>
@@ -282,19 +285,51 @@ elements.logout.addEventListener("click", () => {
 
 elements.refresh.addEventListener("click", loadCatalog);
 
+async function prepareListingPhoto(file) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+    throw new Error("Choisis un fichier JPG, PNG ou WebP de 10 Mo maximum.");
+  }
+  const bitmap = await window.createImageBitmap(file).catch(() => {
+    throw new Error("Impossible de lire la photo sélectionnée.");
+  });
+  const canvas = document.createElement("canvas");
+  try {
+    for (const edge of [640, 480, 320, 240]) {
+      const ratio = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+      canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+      canvas.getContext("2d", { alpha: false }).drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL("image/webp", 0.72);
+      const prefix = "data:image/webp;base64,";
+      if (data.startsWith(prefix) && data.length - prefix.length <= 87380) {
+        return data.slice(prefix.length);
+      }
+    }
+    throw new Error("La photo reste trop volumineuse. Essaie une autre image.");
+  } finally {
+    bitmap.close();
+  }
+}
+
 elements.listingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   elements.listingMessage.textContent = "Publication…";
 
   const data = new FormData(elements.listingForm);
+  const submit = elements.listingForm.querySelector("button[type=submit]");
+  if (submit.disabled) return;
+  submit.disabled = true;
 
   try {
+    const file = data.get("photo");
+    const photo = file.size ? await prepareListingPhoto(file) : undefined;
     await apiFetch("/listings", {
       method: "POST",
       body: JSON.stringify({
         title: data.get("title"),
         description: data.get("description"),
-        price: Number(data.get("price"))
+        price: Number(data.get("price")),
+        photo
       })
     });
 
@@ -316,6 +351,8 @@ elements.listingForm.addEventListener("submit", async (event) => {
     await loadCatalog();
   } catch (error) {
     elements.listingMessage.textContent = `Erreur : ${error.message}`;
+  } finally {
+    submit.disabled = false;
   }
 });
 

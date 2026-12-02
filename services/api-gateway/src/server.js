@@ -19,13 +19,22 @@ function headersFor(req) {
   return headers;
 }
 
-async function proxy(req, res, target) {
+async function proxy(req, res, target, { photo = false } = {}) {
   try {
     const response = await fetch(target, {
       method: req.method,
       headers: headersFor(req),
       body: ["GET", "HEAD"].includes(req.method) ? undefined : JSON.stringify(req.body ?? {})
     });
+    if (photo && response.ok) {
+      if (response.headers.get("content-type") !== "image/webp") {
+        return res.status(502).json({ error: "Unexpected photo format" });
+      }
+      res.setHeader("Content-Type", "image/webp");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      return res.status(response.status).send(Buffer.from(await response.arrayBuffer()));
+    }
     const text = await response.text();
     const contentType = response.headers.get("content-type");
     if (contentType) res.setHeader("content-type", contentType);
@@ -61,6 +70,11 @@ app.get("/api/health", async (_req, res) => {
 app.get("/api/catalog", (req, res) => proxy(req, res, `${catalogUrl}/catalog`));
 app.get("/api/listings", (req, res) => proxy(req, res, `${listingUrl}/listings`));
 app.post("/api/listings", (req, res) => proxy(req, res, `${listingUrl}/listings`));
+app.get("/api/listings/:id/photo", (req, res) => {
+  const { id } = req.params;
+  if (!/^[1-9][0-9]{0,9}$/.test(id)) return res.sendStatus(404);
+  return proxy(req, res, listingUrl + "/listings/" + id + "/photo", { photo: true });
+});
 app.get("/api/me", (req, res) => proxy(req, res, `${listingUrl}/me`));
 app.get("/api/admin/stats", (req, res) => proxy(req, res, `${listingUrl}/admin/stats`));
 

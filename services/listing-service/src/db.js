@@ -24,6 +24,7 @@ export async function initDb() {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `);
+      await pool.query("ALTER TABLE listings ADD COLUMN IF NOT EXISTS photo BYTEA");
       return;
     } catch (error) {
       lastError = error;
