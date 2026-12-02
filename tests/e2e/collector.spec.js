@@ -27,13 +27,21 @@ async function login(page, username, password) {
   ]);
 }
 
-test("le catalogue public est visible sans authentification", async ({ page }) => {
+test("le catalogue public est visible sans authentification", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Objets disponibles" })).toBeVisible();
 
   await expect.poll(async () => page.locator("article.card").count(), {
     timeout: 20_000
   }).toBeGreaterThanOrEqual(3);
+
+  await expect(page.locator("#auth-status")).toContainText("Catalogue public accessible");
+  await page.screenshot({ path: testInfo.outputPath("ux-catalogue-desktop.png"), fullPage: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("article.card").first()).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("ux-catalogue-mobile.png"), fullPage: true });
 });
 
 test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => {
