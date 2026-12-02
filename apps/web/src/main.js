@@ -21,87 +21,118 @@ const app = document.querySelector("#app");
 
 app.innerHTML = `
   <div class="shell">
+    <a class="skip-link" href="#catalogue">Aller au catalogue</a>
+
     <header class="topbar">
-      <div class="brand" aria-label="Collector.shop">
+      <a class="brand" href="#top" aria-label="Collector.shop — accueil">
         <span class="brand-mark" aria-hidden="true">C</span>
-        <span class="brand-name">Collector.shop</span>
-      </div>
+        <span class="brand-lockup">
+          <strong class="brand-name">Collector.shop</strong>
+          <span class="brand-tagline">Objets choisis, histoires partagées</span>
+        </span>
+      </a>
+
       <nav class="site-nav" aria-label="Navigation principale">
         <a href="#catalogue">Catalogue</a>
         <a id="account-link" href="#account-panel" class="hidden">Mon compte</a>
         <a id="publish-link" href="#listing-panel" class="hidden">Publier une annonce</a>
       </nav>
+
       <div class="actions">
-        <span id="user-badge" class="muted">Visiteur</span>
-        <button id="login-btn" class="btn">Se connecter</button>
-        <button id="logout-btn" class="btn secondary hidden">Se déconnecter</button>
+        <span id="user-badge" class="user-badge">Visiteur</span>
+        <button id="login-btn" class="btn btn-primary">Se connecter</button>
+        <button id="logout-btn" class="btn btn-ghost hidden">Se déconnecter</button>
       </div>
     </header>
 
-    <main>
+    <main id="top">
       <section class="hero" aria-labelledby="page-title">
         <div class="hero-copy">
           <div class="eyebrow">Marketplace de collection</div>
           <h1 id="page-title">Des pièces qui méritent une deuxième histoire.</h1>
           <p>
-            Parcourez les objets proposés par la communauté et publiez les vôtres
-            lorsque vous êtes connecté.
+            Collector.shop rassemble des objets singuliers proposés par la communauté,
+            avec une expérience simple pour découvrir, publier et transmettre.
           </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#catalogue">Explorer le catalogue</a>
+            <a id="hero-publish-link" class="btn btn-link hidden" href="#listing-panel">Publier un objet</a>
+          </div>
+
           <div id="auth-status" class="status" role="status"></div>
         </div>
-        <aside class="hero-note" aria-label="À propos du catalogue">
-          <span class="hero-note-label">Collector.shop</span>
-          <p>Une sélection simple, lisible et centrée sur les objets.</p>
-          <a href="#catalogue">Voir les annonces</a>
+
+        <aside class="hero-art" aria-hidden="true">
+          <div class="hero-art-ring hero-art-ring-large"></div>
+          <div class="hero-art-ring hero-art-ring-small"></div>
+          <div class="hero-art-card hero-art-card-main">
+            <span class="hero-art-label">Collector</span>
+            <strong>C</strong>
+            <small>shop</small>
+          </div>
+          <div class="hero-art-card hero-art-card-side">
+            <span>collect</span>
+            <span>share</span>
+            <span>rediscover</span>
+          </div>
         </aside>
       </section>
 
-      <section id="catalogue" class="content" aria-labelledby="catalogue-title" tabindex="-1">
+      <section id="catalogue" class="content catalogue-section" aria-labelledby="catalogue-title" tabindex="-1">
         <div class="section-head">
           <div>
-            <div class="eyebrow">Catalogue</div>
+            <div class="eyebrow">Sélection actuelle</div>
             <h2 id="catalogue-title">Objets disponibles</h2>
-            <p id="catalog-count" class="catalog-count" aria-live="polite"></p>
+            <p class="section-lead">Une vitrine claire, sans bruit visuel, centrée sur chaque pièce.</p>
           </div>
-          <button id="refresh-btn" class="btn secondary">Actualiser</button>
+
+          <div class="section-tools">
+            <span id="catalog-count" class="catalog-count" aria-live="polite"></span>
+            <button id="refresh-btn" class="btn btn-ghost">Actualiser</button>
+          </div>
         </div>
 
         <p id="catalog-status" class="catalog-status" role="status"></p>
         <div id="catalog" class="grid" aria-busy="false"></div>
 
         <div class="private-area">
-          <section id="account-panel" class="panel account-panel hidden" tabindex="-1" aria-labelledby="account-title">
+          <aside id="account-panel" class="panel account-panel hidden" tabindex="-1" aria-labelledby="account-title">
+            <div class="account-kicker">Espace personnel</div>
             <div class="panel-heading">
               <div>
                 <div class="eyebrow">Mon compte</div>
-                <h3 id="account-title">Votre espace Collector</h3>
+                <h3 id="account-title">Votre profil</h3>
               </div>
-              <span class="panel-state">Session active</span>
+              <span class="panel-state">En ligne</span>
             </div>
             <div id="me-output" class="account-summary" aria-live="polite">
               <p class="muted">Chargement de votre profil…</p>
             </div>
-          </section>
+            <a class="account-shortcut" href="#listing-panel">Publier un nouvel objet <span aria-hidden="true">→</span></a>
+          </aside>
 
           <section id="listing-panel" class="panel listing-panel hidden" tabindex="-1" aria-labelledby="listing-title">
-            <div class="panel-heading">
+            <div class="panel-heading listing-heading">
               <div>
-                <div class="eyebrow">Vendre</div>
-                <h3 id="listing-title">Publier un objet</h3>
-                <p class="panel-intro">Décrivez simplement la pièce que vous souhaitez proposer au catalogue.</p>
+                <div class="eyebrow">Nouvelle annonce</div>
+                <h3 id="listing-title">Mettre un objet en ligne</h3>
+                <p class="panel-intro">Quelques informations suffisent. La photo reste facultative.</p>
               </div>
+              <span class="form-step">01 / Publication</span>
             </div>
+
             <form id="listing-form" class="listing-form">
               <div class="field">
                 <label for="listing-title-input">Titre de l’objet</label>
                 <input id="listing-title-input" name="title" placeholder="Titre de l'objet" required maxlength="120" autocomplete="off" />
-                <small>Un nom court et précis aide à identifier la pièce.</small>
+                <small>Ex. édition limitée, pressage original, figurine vintage…</small>
               </div>
 
               <div class="field">
                 <label for="listing-description">Description</label>
                 <textarea id="listing-description" name="description" placeholder="Description" required></textarea>
-                <small>Indiquez l’état, l’édition ou les détails utiles à l’acheteur.</small>
+                <small>État, édition, particularité ou détail utile à l’acheteur.</small>
               </div>
 
               <div class="form-row">
@@ -122,7 +153,7 @@ app.innerHTML = `
 
               <div class="form-submit">
                 <p id="listing-message" class="form-message" role="status" aria-live="polite"></p>
-                <button class="btn" type="submit">Publier l'annonce</button>
+                <button class="btn btn-primary" type="submit">Publier l'annonce</button>
               </div>
             </form>
           </section>
@@ -132,9 +163,9 @@ app.innerHTML = `
               <div>
                 <div class="eyebrow">Administration</div>
                 <h3 id="admin-title">Vue d’ensemble</h3>
-                <p class="panel-intro">Consultez les indicateurs disponibles pour le catalogue.</p>
+                <p class="panel-intro">Les informations réellement disponibles dans la plateforme, sans métriques artificielles.</p>
               </div>
-              <button id="admin-check-btn" class="btn secondary">Actualiser</button>
+              <button id="admin-check-btn" class="btn btn-ghost">Actualiser</button>
             </div>
             <div id="admin-output" class="admin-summary" aria-live="polite">
               <p class="muted">Les statistiques seront affichées ici.</p>
@@ -144,12 +175,36 @@ app.innerHTML = `
       </section>
     </main>
 
-    <footer>
-      <span class="footer-brand">Collector.shop</span>
-      <span>Marketplace d’objets de collection.</span>
+    <footer class="site-footer">
+      <div class="footer-main">
+        <div class="footer-brand-block">
+          <div class="footer-brand-row">
+            <span class="brand-mark brand-mark-footer" aria-hidden="true">C</span>
+            <strong>Collector.shop</strong>
+          </div>
+          <p>Une marketplace sobre pour donner une nouvelle vie aux objets que l’on choisit de garder, vendre ou transmettre.</p>
+        </div>
+
+        <nav class="footer-nav" aria-label="Navigation de pied de page">
+          <span>Navigation</span>
+          <a href="#catalogue">Catalogue</a>
+          <a id="footer-account-link" href="#account-panel" class="hidden">Mon compte</a>
+          <a id="footer-publish-link" href="#listing-panel" class="hidden">Publier une annonce</a>
+        </nav>
+
+        <div class="footer-note">
+          <span>Collector.shop</span>
+          <p>Objets de collection · vente entre membres · expérience simple.</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Collector.shop</span>
+        <span>Conçu pour mettre les objets au premier plan.</span>
+      </div>
     </footer>
   </div>
-`;
+`
 
 const elements = {
   login: document.querySelector("#login-btn"),
@@ -162,6 +217,9 @@ const elements = {
   refresh: document.querySelector("#refresh-btn"),
   accountLink: document.querySelector("#account-link"),
   publishLink: document.querySelector("#publish-link"),
+  heroPublishLink: document.querySelector("#hero-publish-link"),
+  footerAccountLink: document.querySelector("#footer-account-link"),
+  footerPublishLink: document.querySelector("#footer-publish-link"),
   accountPanel: document.querySelector("#account-panel"),
   listingPanel: document.querySelector("#listing-panel"),
   adminPanel: document.querySelector("#admin-panel"),
@@ -183,6 +241,9 @@ function renderSession() {
   elements.logout.classList.toggle("hidden", !state.authenticated);
   elements.accountLink.classList.toggle("hidden", !state.authenticated);
   elements.publishLink.classList.toggle("hidden", !state.authenticated);
+  elements.heroPublishLink.classList.toggle("hidden", !state.authenticated);
+  elements.footerAccountLink.classList.toggle("hidden", !state.authenticated);
+  elements.footerPublishLink.classList.toggle("hidden", !state.authenticated);
   elements.accountPanel.classList.toggle("hidden", !state.authenticated);
   elements.listingPanel.classList.toggle("hidden", !state.authenticated);
   elements.adminPanel.classList.toggle("hidden", !hasRole("ADMIN"));
