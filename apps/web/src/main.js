@@ -94,7 +94,7 @@ app.innerHTML = `
             <p class="muted">
               Consultez les informations réservées à l'administration.
             </p>
-            <button id="admin-check-btn" class="btn">Afficher les statistiques</button>
+            <button id="admin-check-btn" class="btn" aria-label="Tester l'accès admin">Afficher les statistiques</button>
             <pre id="admin-output">Aucune donnée chargée.</pre>
           </section>
         </div>
