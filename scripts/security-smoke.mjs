@@ -19,7 +19,7 @@ for (const check of checks) {
     const response = await fetch(new URL(check.path, base), {
       headers: check.invalid ? { Authorization: "Bearer invalid-demo-token" } : {},
       redirect: "manual",
-      signal: AbortSignal.timeout(10000)
+      signal: globalThis.AbortSignal.timeout(10000)
     });
     let pass = response.status === check.status;
     if (check.array && pass) pass = Array.isArray(await response.json());
