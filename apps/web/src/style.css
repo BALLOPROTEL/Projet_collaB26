@@ -1,7 +1,22 @@
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #1b1d22;
-  background: #f5f4ef;
+  --ink: #172a22;
+  --muted: #505b50;
+  --page: #f5f1e7;
+  --surface: #fdfbf4;
+  --soft: #ebe6da;
+  --line: #c8c3b4;
+  --field-border: #8d8879;
+  --accent: #173b30;
+  --on-accent: #fdfbf4;
+  --focus: #8b3626;
+  --radius-control: 0.25rem;
+  --radius-surface: 0.35rem;
+  --layout-max: 80rem;
+  --layout-gutter: clamp(1rem, 6vw, 6rem);
+  --font-display: Georgia, ui-serif, serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--page);
   font-synthesis: none;
 }
 
@@ -25,6 +40,11 @@ button {
   cursor: pointer;
 }
 
+:where(a, button, input, textarea):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
 .shell {
   min-height: 100vh;
 }
@@ -38,9 +58,8 @@ button {
   align-items: center;
   gap: 1rem;
   padding: 1rem clamp(1rem, 4vw, 4rem);
-  background: rgba(255, 255, 255, 0.94);
-  border-bottom: 1px solid #dedbd0;
-  backdrop-filter: blur(14px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
 
 .brand {
@@ -57,8 +76,8 @@ button {
   width: 2.2rem;
   height: 2.2rem;
   border-radius: 0.7rem;
-  background: #171717;
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .actions {
@@ -70,21 +89,21 @@ button {
 
 .btn {
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   padding: 0.7rem 1rem;
-  background: #171717;
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
 }
 
 .btn.secondary {
-  background: #ebe9e0;
-  color: #171717;
+  background: var(--soft);
+  color: var(--accent);
 }
 
 .hero {
-  padding: clamp(3rem, 8vw, 7rem) clamp(1rem, 7vw, 7rem) 3rem;
-  max-width: 1300px;
+  padding: clamp(3rem, 8vw, 7rem) var(--layout-gutter) 3rem;
+  max-width: var(--layout-max);
   margin: 0 auto;
 }
 
@@ -93,7 +112,13 @@ button {
   letter-spacing: 0.12em;
   font-size: 0.76rem;
   font-weight: 800;
-  color: #777267;
+  color: var(--muted);
+}
+
+h1,
+.section-head h2,
+.card h3 {
+  font-family: var(--font-display);
 }
 
 h1 {
@@ -108,23 +133,23 @@ h1 {
   max-width: 680px;
   font-size: 1.08rem;
   line-height: 1.7;
-  color: #625f57;
+  color: var(--muted);
 }
 
 .status {
   display: inline-flex;
   margin-top: 1.2rem;
   padding: 0.55rem 0.8rem;
-  border-radius: 999px;
-  background: #eceae2;
-  color: #555149;
+  border-radius: var(--radius-control);
+  background: var(--soft);
+  color: var(--ink);
   font-size: 0.9rem;
 }
 
 .content {
-  max-width: 1300px;
+  max-width: var(--layout-max);
   margin: 0 auto;
-  padding: 0 clamp(1rem, 7vw, 7rem) 5rem;
+  padding: 0 var(--layout-gutter) 5rem;
 }
 
 .section-head {
@@ -149,10 +174,9 @@ h1 {
 
 .card,
 .panel {
-  border: 1px solid #dedbd0;
-  border-radius: 1.3rem;
-  background: white;
-  box-shadow: 0 14px 40px rgba(40, 36, 25, 0.05);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
 }
 
 .card {
@@ -173,7 +197,7 @@ h1 {
 }
 
 .muted {
-  color: #777267;
+  color: var(--muted);
 }
 
 .price {
@@ -205,10 +229,10 @@ form {
 input,
 textarea {
   width: 100%;
-  border: 1px solid #d5d1c5;
-  border-radius: 0.8rem;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
   padding: 0.8rem 0.9rem;
-  background: #fbfaf6;
+  background: var(--surface);
 }
 
 textarea {
@@ -219,9 +243,9 @@ textarea {
 pre {
   overflow: auto;
   padding: 1rem;
-  border-radius: 0.8rem;
-  background: #171717;
-  color: #f5f4ef;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--page);
   font-size: 0.82rem;
 }
 
@@ -230,9 +254,9 @@ pre {
 }
 
 footer {
-  padding: 2rem clamp(1rem, 7vw, 7rem);
-  border-top: 1px solid #dedbd0;
-  color: #777267;
+  padding: 2rem var(--layout-gutter);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
 }
 
 @media (max-width: 650px) {
