@@ -69,36 +69,76 @@ app.innerHTML = `
         <p id="catalog-status" class="catalog-status" role="status"></p>
         <div id="catalog" class="grid" aria-busy="false"></div>
 
-        <div class="panels">
-          <section id="account-panel" class="panel hidden" tabindex="-1">
-            <h3>Espace utilisateur</h3>
-            <p class="muted">
-              Retrouvez ici les informations liées à votre session et à votre activité.
-            </p>
-            <pre id="me-output">Chargement…</pre>
+        <div class="private-area">
+          <section id="account-panel" class="panel account-panel hidden" tabindex="-1" aria-labelledby="account-title">
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">Mon compte</div>
+                <h3 id="account-title">Votre espace Collector</h3>
+              </div>
+              <span class="panel-state">Session active</span>
+            </div>
+            <div id="me-output" class="account-summary" aria-live="polite">
+              <p class="muted">Chargement de votre profil…</p>
+            </div>
           </section>
 
-          <section id="listing-panel" class="panel hidden" tabindex="-1">
-            <h3>Créer une annonce</h3>
-            <form id="listing-form">
-              <input name="title" placeholder="Titre de l'objet" required maxlength="120" />
-              <textarea name="description" placeholder="Description" required></textarea>
-              <input name="price" type="number" step="0.01" min="0" placeholder="Prix en €" required />
-              <label for="listing-photo">Photo (facultative)</label>
-              <input id="listing-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" />
-              <small id="photo-help" class="muted">JPG, PNG ou WebP, 10 Mo maximum. La photo est redimensionnée avant envoi.</small>
-              <button class="btn" type="submit">Publier l'annonce</button>
+          <section id="listing-panel" class="panel listing-panel hidden" tabindex="-1" aria-labelledby="listing-title">
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">Vendre</div>
+                <h3 id="listing-title">Publier un objet</h3>
+                <p class="panel-intro">Décrivez simplement la pièce que vous souhaitez proposer au catalogue.</p>
+              </div>
+            </div>
+            <form id="listing-form" class="listing-form">
+              <div class="field">
+                <label for="listing-title-input">Titre de l’objet</label>
+                <input id="listing-title-input" name="title" placeholder="Titre de l'objet" required maxlength="120" autocomplete="off" />
+                <small>Un nom court et précis aide à identifier la pièce.</small>
+              </div>
+
+              <div class="field">
+                <label for="listing-description">Description</label>
+                <textarea id="listing-description" name="description" placeholder="Description" required></textarea>
+                <small>Indiquez l’état, l’édition ou les détails utiles à l’acheteur.</small>
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="listing-price">Prix</label>
+                  <div class="price-input">
+                    <input id="listing-price" name="price" type="number" step="0.01" min="0" placeholder="Prix en €" required inputmode="decimal" />
+                    <span aria-hidden="true">€</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="listing-photo">Photo <span class="optional">(facultative)</span></label>
+                  <input id="listing-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" />
+                  <small id="photo-help">JPG, PNG ou WebP · 10 Mo maximum.</small>
+                </div>
+              </div>
+
+              <div class="form-submit">
+                <p id="listing-message" class="form-message" role="status" aria-live="polite"></p>
+                <button class="btn" type="submit">Publier l'annonce</button>
+              </div>
             </form>
-            <p id="listing-message" class="muted"></p>
           </section>
 
-          <section id="admin-panel" class="panel hidden">
-            <h3>Espace administration</h3>
-            <p class="muted">
-              Consultez les informations réservées à l'administration.
-            </p>
-            <button id="admin-check-btn" class="btn" aria-label="Tester l'accès admin">Afficher les statistiques</button>
-            <pre id="admin-output">Aucune donnée chargée.</pre>
+          <section id="admin-panel" class="panel admin-panel hidden" aria-labelledby="admin-title">
+            <div class="panel-heading admin-heading">
+              <div>
+                <div class="eyebrow">Administration</div>
+                <h3 id="admin-title">Vue d’ensemble</h3>
+                <p class="panel-intro">Consultez les indicateurs disponibles pour le catalogue.</p>
+              </div>
+              <button id="admin-check-btn" class="btn secondary">Actualiser</button>
+            </div>
+            <div id="admin-output" class="admin-summary" aria-live="polite">
+              <p class="muted">Les statistiques seront affichées ici.</p>
+            </div>
           </section>
         </div>
       </section>
@@ -256,13 +296,34 @@ async function loadCatalog() {
   }
 }
 
+function friendlyRoles(roles) {
+  const known = [];
+  if (roles.includes("ADMIN")) known.push("Administrateur");
+  if (roles.includes("USER")) known.push("Membre");
+  return known.length ? known : ["Membre"];
+}
+
 async function loadMe() {
   if (!state.authenticated) return;
   try {
     const me = await apiFetch("/me");
-    elements.meOutput.textContent = JSON.stringify(me, null, 2);
-  } catch (error) {
-    elements.meOutput.textContent = error.message;
+    const username = escapeHtml(me.username ?? state.username ?? "Utilisateur");
+    const roles = friendlyRoles(Array.isArray(me.roles) ? me.roles : []);
+    const initial = escapeHtml(String(me.username ?? state.username ?? "U").slice(0, 1).toUpperCase());
+
+    elements.meOutput.innerHTML = `
+      <div class="profile-avatar" aria-hidden="true">${initial}</div>
+      <div class="profile-copy">
+        <p class="profile-label">Connecté en tant que</p>
+        <strong class="profile-name">${username}</strong>
+        <div class="role-list" aria-label="Rôles du compte">
+          ${roles.map((role) => `<span class="role-badge">${escapeHtml(role)}</span>`).join("")}
+        </div>
+      </div>
+    `;
+  } catch {
+    elements.meOutput.innerHTML =
+      '<p class="form-message is-error">Impossible de charger les informations du compte.</p>';
   }
 }
 
@@ -313,7 +374,8 @@ async function prepareListingPhoto(file) {
 
 elements.listingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  elements.listingMessage.textContent = "Publication…";
+  elements.listingMessage.className = "form-message is-pending";
+  elements.listingMessage.textContent = "Publication en cours…";
 
   const data = new FormData(elements.listingForm);
   const submit = elements.listingForm.querySelector("button[type=submit]");
@@ -335,14 +397,16 @@ elements.listingForm.addEventListener("submit", async (event) => {
 
     const createdTitle = String(data.get("title"));
     elements.listingForm.reset();
+    elements.listingMessage.className = "form-message is-pending";
     elements.listingMessage.textContent =
-      "Annonce créée. Propagation de l'événement vers le catalogue…";
+      "Annonce publiée. Mise à jour du catalogue…";
 
     for (let attempt = 1; attempt <= 10; attempt += 1) {
       const items = await apiFetch("/catalog");
       if (items.some((item) => item.title === createdTitle)) {
+        elements.listingMessage.className = "form-message is-success";
         elements.listingMessage.textContent =
-          "Annonce créée et projetée dans le catalogue via RabbitMQ.";
+          "Votre annonce est maintenant visible dans le catalogue.";
         break;
       }
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -350,19 +414,32 @@ elements.listingForm.addEventListener("submit", async (event) => {
 
     await loadCatalog();
   } catch (error) {
-    elements.listingMessage.textContent = `Erreur : ${error.message}`;
+    elements.listingMessage.className = "form-message is-error";
+    elements.listingMessage.textContent = error.message;
   } finally {
     submit.disabled = false;
   }
 });
 
 elements.adminCheck.addEventListener("click", async () => {
-  elements.adminOutput.textContent = "Test en cours…";
+  elements.adminCheck.disabled = true;
+  elements.adminOutput.innerHTML = '<p class="muted">Chargement des statistiques…</p>';
+
   try {
     const result = await apiFetch("/admin/stats");
-    elements.adminOutput.textContent = JSON.stringify(result, null, 2);
-  } catch (error) {
-    elements.adminOutput.textContent = error.message;
+    const listings = Number.isFinite(Number(result.listings)) ? Number(result.listings) : 0;
+    elements.adminOutput.innerHTML = `
+      <article class="stat-card">
+        <span class="stat-label">Annonces publiées</span>
+        <strong class="stat-value">${listings}</strong>
+        <span class="stat-caption">dans le service d’annonces</span>
+      </article>
+    `;
+  } catch {
+    elements.adminOutput.innerHTML =
+      '<p class="form-message is-error">Impossible de charger les statistiques.</p>';
+  } finally {
+    elements.adminCheck.disabled = false;
   }
 });
 
