@@ -141,10 +141,10 @@ test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }, tes
   await page.locator("#profile-trigger").focus();
   await page.keyboard.press("ArrowDown");
   await expect(page.locator("#profile-menu")).toBeVisible();
-  const profileLink = page.locator("#profile-menu").getByRole("link", { name: "Mon profil" });
+  const profileLink = page.locator("#profile-menu").getByRole("menuitem", { name: "Mon profil" });
   await expect(profileLink).toBeFocused();
   await expect(profileLink).toHaveAttribute("href", "#account-panel");
-  await expect(page.locator("#profile-menu").getByRole("link", { name: "Publier une annonce" })).toHaveAttribute("href", "#listing-panel");
+  await expect(page.locator("#profile-menu").getByRole("menuitem", { name: "Publier une annonce" })).toHaveAttribute("href", "#listing-panel");
   await expect(page.locator("#profile-admin-link")).toBeHidden();
   await expect(page.locator("#profile-logout")).toBeVisible();
 

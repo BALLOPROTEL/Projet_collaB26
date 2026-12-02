@@ -1344,7 +1344,7 @@ input[type="file"]::file-selector-button {
   .hero-art-ring-large {
     width: 14rem;
     height: 14rem;
-    right: -2rem;
+    right: 0;
   }
 
   .hero-art-ring-small {
