@@ -14,6 +14,7 @@ Le prototype a d'abord été validé sous forme de backend monolithique V1. Il f
 - Listing Service + base dédiée ;
 - Notification Service ;
 - RabbitMQ pour les événements ;
+- Redis pour le cache du catalogue et son invalidation événementielle ;
 - Keycloak pour l'identité et les rôles.
 
 Le schéma technique détaillé est dans `docs/03-architecture/architecture-technique-microservices.md`.
@@ -40,7 +41,7 @@ Le schéma technique détaillé est dans `docs/03-architecture/architecture-tech
 | #11 GitLab CI/CD | ✅ Terminé |
 | #12 Jenkins | 🟡 Implémenté, validation locale restante |
 | #13 Tests | ✅ Terminé |
-| #14 Kubernetes / Kind | 🟡 Conteneurisation terminée, Kind à faire |
+| #14 Kubernetes / Kind | 🟡 Manifests + scripts prêts, validation locale Kind restante |
 | #5 Sécurité | ⏳ À faire |
 | #6 PPT / démos / soutenance | ⏳ À faire |
 
@@ -52,8 +53,8 @@ Frontend
 API Gateway
    |----------------------|
 Catalog Service       Listing Service
-   |                      |
-Catalog DB            Listing DB
+   |       |              |
+Catalog DB  Redis      Listing DB
                           |
                        RabbitMQ
                       /        \
@@ -82,6 +83,8 @@ Accès principaux :
 - RabbitMQ management : http://localhost:15674
 
 Guide unique de démarrage, de recette et de validation pour toute l'équipe : `docs/05-prototype/TESTS-EQUIPE.md`.
+
+Déploiement Kubernetes/Kind : `docs/04-devops/demo-kind.md`.
 
 ## CI/CD et orchestration
 
