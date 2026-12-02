@@ -34,14 +34,39 @@ app.innerHTML = `
 
       <nav class="site-nav" aria-label="Navigation principale">
         <a href="#catalogue">Catalogue</a>
-        <a id="account-link" href="#account-panel" class="hidden">Mon compte</a>
-        <a id="publish-link" href="#listing-panel" class="hidden">Publier une annonce</a>
       </nav>
 
       <div class="actions">
-        <span id="user-badge" class="user-badge">Visiteur</span>
         <button id="login-btn" class="btn btn-primary">Se connecter</button>
-        <button id="logout-btn" class="btn btn-ghost hidden">Se déconnecter</button>
+
+        <div id="profile-menu-wrap" class="profile-menu-wrap hidden">
+          <button
+            id="profile-trigger"
+            class="profile-trigger"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="profile-menu"
+          >
+            <span id="profile-trigger-avatar" class="profile-trigger-avatar" aria-hidden="true">U</span>
+            <span id="profile-trigger-label" class="profile-trigger-label">Mon profil</span>
+            <span class="profile-trigger-chevron" aria-hidden="true">⌄</span>
+          </button>
+
+          <div id="profile-menu" class="profile-menu hidden" role="menu" aria-label="Menu du profil">
+            <div class="profile-menu-header">
+              <span class="profile-menu-overline">Compte connecté</span>
+              <strong id="profile-menu-username">Utilisateur</strong>
+            </div>
+
+            <a href="#account-panel" role="menuitem">Mon profil</a>
+            <a href="#listing-panel" role="menuitem">Publier une annonce</a>
+            <a id="profile-admin-link" href="#admin-panel" class="hidden" role="menuitem">Administration</a>
+
+            <div class="profile-menu-separator" aria-hidden="true"></div>
+            <button id="profile-logout" type="button" role="menuitem">Se déconnecter</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -208,15 +233,19 @@ app.innerHTML = `
 
 const elements = {
   login: document.querySelector("#login-btn"),
-  logout: document.querySelector("#logout-btn"),
-  badge: document.querySelector("#user-badge"),
+  profileMenuWrap: document.querySelector("#profile-menu-wrap"),
+  profileTrigger: document.querySelector("#profile-trigger"),
+  profileTriggerAvatar: document.querySelector("#profile-trigger-avatar"),
+  profileTriggerLabel: document.querySelector("#profile-trigger-label"),
+  profileMenu: document.querySelector("#profile-menu"),
+  profileMenuUsername: document.querySelector("#profile-menu-username"),
+  profileAdminLink: document.querySelector("#profile-admin-link"),
+  profileLogout: document.querySelector("#profile-logout"),
   authStatus: document.querySelector("#auth-status"),
   catalog: document.querySelector("#catalog"),
   catalogStatus: document.querySelector("#catalog-status"),
   catalogCount: document.querySelector("#catalog-count"),
   refresh: document.querySelector("#refresh-btn"),
-  accountLink: document.querySelector("#account-link"),
-  publishLink: document.querySelector("#publish-link"),
   heroPublishLink: document.querySelector("#hero-publish-link"),
   footerAccountLink: document.querySelector("#footer-account-link"),
   footerPublishLink: document.querySelector("#footer-publish-link"),
@@ -234,13 +263,26 @@ function hasRole(role) {
   return state.roles.includes(role);
 }
 
-function renderSession() {
-  elements.badge.textContent = state.authenticated ? state.username : "Visiteur";
+function setProfileMenu(open) {
+  const shouldOpen = Boolean(open && state.authenticated);
+  elements.profileMenu.classList.toggle("hidden", !shouldOpen);
+  elements.profileTrigger.setAttribute("aria-expanded", String(shouldOpen));
+}
 
+function renderSession() {
   elements.login.classList.toggle("hidden", state.authenticated);
-  elements.logout.classList.toggle("hidden", !state.authenticated);
-  elements.accountLink.classList.toggle("hidden", !state.authenticated);
-  elements.publishLink.classList.toggle("hidden", !state.authenticated);
+  elements.profileMenuWrap.classList.toggle("hidden", !state.authenticated);
+
+  if (state.authenticated) {
+    const username = state.username ?? "Utilisateur";
+    elements.profileTriggerLabel.textContent = username;
+    elements.profileMenuUsername.textContent = username;
+    elements.profileTriggerAvatar.textContent = username.slice(0, 1).toUpperCase();
+  } else {
+    setProfileMenu(false);
+  }
+
+  elements.profileAdminLink.classList.toggle("hidden", !hasRole("ADMIN"));
   elements.heroPublishLink.classList.toggle("hidden", !state.authenticated);
   elements.footerAccountLink.classList.toggle("hidden", !state.authenticated);
   elements.footerPublishLink.classList.toggle("hidden", !state.authenticated);
@@ -398,8 +440,32 @@ elements.login.addEventListener("click", () => {
   keycloak.login();
 });
 
-elements.logout.addEventListener("click", () => {
+elements.profileTrigger.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const open = elements.profileTrigger.getAttribute("aria-expanded") !== "true";
+  setProfileMenu(open);
+});
+
+elements.profileMenu.addEventListener("click", (event) => {
+  const target = event.target.closest("a, button");
+  if (target) setProfileMenu(false);
+});
+
+elements.profileLogout.addEventListener("click", () => {
   keycloak.logout({ redirectUri: window.location.origin });
+});
+
+document.addEventListener("click", (event) => {
+  if (!elements.profileMenuWrap.contains(event.target)) {
+    setProfileMenu(false);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && elements.profileTrigger.getAttribute("aria-expanded") === "true") {
+    setProfileMenu(false);
+    elements.profileTrigger.focus();
+  }
 });
 
 elements.refresh.addEventListener("click", loadCatalog);
