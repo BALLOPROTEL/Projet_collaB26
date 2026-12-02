@@ -21,107 +21,234 @@ const app = document.querySelector("#app");
 
 app.innerHTML = `
   <div class="shell">
+    <a class="skip-link" href="#catalogue">Aller au catalogue</a>
+
     <header class="topbar">
-      <div class="brand" aria-label="Collector.shop">
+      <a class="brand" href="#top" aria-label="Collector.shop — accueil">
         <span class="brand-mark" aria-hidden="true">C</span>
-        <span class="brand-name">Collector.shop</span>
-      </div>
+        <span class="brand-lockup">
+          <strong class="brand-name">Collector.shop</strong>
+          <span class="brand-tagline">Objets choisis, histoires partagées</span>
+        </span>
+      </a>
+
       <nav class="site-nav" aria-label="Navigation principale">
         <a href="#catalogue">Catalogue</a>
-        <a id="account-link" href="#account-panel" class="hidden">Mon compte</a>
-        <a id="publish-link" href="#listing-panel" class="hidden">Publier une annonce</a>
       </nav>
+
       <div class="actions">
-        <span id="user-badge" class="muted">Visiteur</span>
-        <button id="login-btn" class="btn">Se connecter</button>
-        <button id="logout-btn" class="btn secondary hidden">Se déconnecter</button>
+        <button id="login-btn" class="btn btn-primary">Se connecter</button>
+
+        <div id="profile-menu-wrap" class="profile-menu-wrap hidden">
+          <button
+            id="profile-trigger"
+            class="profile-trigger"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="profile-menu"
+          >
+            <span id="profile-trigger-avatar" class="profile-trigger-avatar" aria-hidden="true">U</span>
+            <span id="profile-trigger-label" class="profile-trigger-label">Mon profil</span>
+            <span class="profile-trigger-chevron" aria-hidden="true">⌄</span>
+          </button>
+
+          <div id="profile-menu" class="profile-menu hidden" role="menu" aria-label="Menu du profil">
+            <div class="profile-menu-header">
+              <span class="profile-menu-overline">Compte connecté</span>
+              <strong id="profile-menu-username">Utilisateur</strong>
+            </div>
+
+            <a href="#account-panel" role="menuitem">Mon profil</a>
+            <a href="#listing-panel" role="menuitem">Publier une annonce</a>
+            <a id="profile-admin-link" href="#admin-panel" class="hidden" role="menuitem">Administration</a>
+
+            <div class="profile-menu-separator" aria-hidden="true"></div>
+            <button id="profile-logout" type="button" role="menuitem">Se déconnecter</button>
+          </div>
+        </div>
       </div>
     </header>
 
-    <main>
+    <main id="top">
       <section class="hero" aria-labelledby="page-title">
         <div class="hero-copy">
           <div class="eyebrow">Marketplace de collection</div>
           <h1 id="page-title">Des pièces qui méritent une deuxième histoire.</h1>
           <p>
-            Parcourez les objets proposés par la communauté et publiez les vôtres
-            lorsque vous êtes connecté.
+            Collector.shop rassemble des objets singuliers proposés par la communauté,
+            avec une expérience simple pour découvrir, publier et transmettre.
           </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#catalogue">Explorer le catalogue</a>
+            <a id="hero-publish-link" class="btn btn-link hidden" href="#listing-panel">Publier un objet</a>
+          </div>
+
           <div id="auth-status" class="status" role="status"></div>
         </div>
-        <aside class="hero-note" aria-label="À propos du catalogue">
-          <span class="hero-note-label">Collector.shop</span>
-          <p>Une sélection simple, lisible et centrée sur les objets.</p>
-          <a href="#catalogue">Voir les annonces</a>
+
+        <aside class="hero-art" aria-hidden="true">
+          <div class="hero-art-ring hero-art-ring-large"></div>
+          <div class="hero-art-ring hero-art-ring-small"></div>
+          <div class="hero-art-card hero-art-card-main">
+            <span class="hero-art-label">Collector</span>
+            <strong>C</strong>
+            <small>shop</small>
+          </div>
+          <div class="hero-art-card hero-art-card-side">
+            <span>collect</span>
+            <span>share</span>
+            <span>rediscover</span>
+          </div>
         </aside>
       </section>
 
-      <section id="catalogue" class="content" aria-labelledby="catalogue-title" tabindex="-1">
+      <section id="catalogue" class="content catalogue-section" aria-labelledby="catalogue-title" tabindex="-1">
         <div class="section-head">
           <div>
-            <div class="eyebrow">Catalogue</div>
+            <div class="eyebrow">Sélection actuelle</div>
             <h2 id="catalogue-title">Objets disponibles</h2>
-            <p id="catalog-count" class="catalog-count" aria-live="polite"></p>
+            <p class="section-lead">Une vitrine claire, sans bruit visuel, centrée sur chaque pièce.</p>
           </div>
-          <button id="refresh-btn" class="btn secondary">Actualiser</button>
+
+          <div class="section-tools">
+            <span id="catalog-count" class="catalog-count" aria-live="polite"></span>
+            <button id="refresh-btn" class="btn btn-ghost">Actualiser</button>
+          </div>
         </div>
 
         <p id="catalog-status" class="catalog-status" role="status"></p>
         <div id="catalog" class="grid" aria-busy="false"></div>
 
-        <div class="panels">
-          <section id="account-panel" class="panel hidden" tabindex="-1">
-            <h3>Espace utilisateur</h3>
-            <p class="muted">
-              Retrouvez ici les informations liées à votre session et à votre activité.
-            </p>
-            <pre id="me-output">Chargement…</pre>
-          </section>
+        <div class="private-area">
+          <aside id="account-panel" class="panel account-panel hidden" tabindex="-1" aria-labelledby="account-title">
+            <div class="account-kicker">Espace personnel</div>
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">Mon compte</div>
+                <h3 id="account-title">Votre profil</h3>
+              </div>
+              <span class="panel-state">En ligne</span>
+            </div>
+            <div id="me-output" class="account-summary" aria-live="polite">
+              <p class="muted">Chargement de votre profil…</p>
+            </div>
+            <a class="account-shortcut" href="#listing-panel">Publier un nouvel objet <span aria-hidden="true">→</span></a>
+          </aside>
 
-          <section id="listing-panel" class="panel hidden" tabindex="-1">
-            <h3>Créer une annonce</h3>
-            <form id="listing-form">
-              <input name="title" placeholder="Titre de l'objet" required maxlength="120" />
-              <textarea name="description" placeholder="Description" required></textarea>
-              <input name="price" type="number" step="0.01" min="0" placeholder="Prix en €" required />
-              <label for="listing-photo">Photo (facultative)</label>
-              <input id="listing-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" />
-              <small id="photo-help" class="muted">JPG, PNG ou WebP, 10 Mo maximum. La photo est redimensionnée avant envoi.</small>
-              <button class="btn" type="submit">Publier l'annonce</button>
+          <section id="listing-panel" class="panel listing-panel hidden" tabindex="-1" aria-labelledby="listing-title">
+            <div class="panel-heading listing-heading">
+              <div>
+                <div class="eyebrow">Nouvelle annonce</div>
+                <h3 id="listing-title">Mettre un objet en ligne</h3>
+                <p class="panel-intro">Quelques informations suffisent. La photo reste facultative.</p>
+              </div>
+              <span class="form-step">01 / Publication</span>
+            </div>
+
+            <form id="listing-form" class="listing-form">
+              <div class="field">
+                <label for="listing-title-input">Titre de l’objet</label>
+                <input id="listing-title-input" name="title" placeholder="Titre de l'objet" required maxlength="120" autocomplete="off" />
+                <small>Ex. édition limitée, pressage original, figurine vintage…</small>
+              </div>
+
+              <div class="field">
+                <label for="listing-description">Description</label>
+                <textarea id="listing-description" name="description" placeholder="Description" required></textarea>
+                <small>État, édition, particularité ou détail utile à l’acheteur.</small>
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="listing-price">Prix</label>
+                  <div class="price-input">
+                    <input id="listing-price" name="price" type="number" step="0.01" min="0" placeholder="Prix en €" required inputmode="decimal" />
+                    <span aria-hidden="true">€</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="listing-photo">Photo <span class="optional">(facultative)</span></label>
+                  <input id="listing-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" />
+                  <small id="photo-help">JPG, PNG ou WebP · 10 Mo maximum.</small>
+                </div>
+              </div>
+
+              <div class="form-submit">
+                <p id="listing-message" class="form-message" role="status" aria-live="polite"></p>
+                <button class="btn btn-primary" type="submit">Publier l'annonce</button>
+              </div>
             </form>
-            <p id="listing-message" class="muted"></p>
           </section>
 
-          <section id="admin-panel" class="panel hidden">
-            <h3>Espace administration</h3>
-            <p class="muted">
-              Consultez les informations réservées à l'administration.
-            </p>
-            <button id="admin-check-btn" class="btn" aria-label="Tester l'accès admin">Afficher les statistiques</button>
-            <pre id="admin-output">Aucune donnée chargée.</pre>
+          <section id="admin-panel" class="panel admin-panel hidden" aria-labelledby="admin-title">
+            <div class="panel-heading admin-heading">
+              <div>
+                <div class="eyebrow">Administration</div>
+                <h3 id="admin-title">Vue d’ensemble</h3>
+                <p class="panel-intro">Les informations réellement disponibles dans la plateforme, sans métriques artificielles.</p>
+              </div>
+              <button id="admin-check-btn" class="btn btn-ghost">Actualiser</button>
+            </div>
+            <div id="admin-output" class="admin-summary" aria-live="polite">
+              <p class="muted">Les statistiques seront affichées ici.</p>
+            </div>
           </section>
         </div>
       </section>
     </main>
 
-    <footer>
-      <span class="footer-brand">Collector.shop</span>
-      <span>Marketplace d’objets de collection.</span>
+    <footer class="site-footer">
+      <div class="footer-main">
+        <div class="footer-brand-block">
+          <div class="footer-brand-row">
+            <span class="brand-mark brand-mark-footer" aria-hidden="true">C</span>
+            <strong>Collector.shop</strong>
+          </div>
+          <p>Une marketplace sobre pour donner une nouvelle vie aux objets que l’on choisit de garder, vendre ou transmettre.</p>
+        </div>
+
+        <nav class="footer-nav" aria-label="Navigation de pied de page">
+          <span>Navigation</span>
+          <a href="#catalogue">Catalogue</a>
+          <a id="footer-account-link" href="#account-panel" class="hidden">Mon compte</a>
+          <a id="footer-publish-link" href="#listing-panel" class="hidden">Publier une annonce</a>
+        </nav>
+
+        <div class="footer-note">
+          <span>Collector.shop</span>
+          <p>Objets de collection · vente entre membres · expérience simple.</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Collector.shop</span>
+        <span>Conçu pour mettre les objets au premier plan.</span>
+      </div>
     </footer>
   </div>
-`;
+`
 
 const elements = {
   login: document.querySelector("#login-btn"),
-  logout: document.querySelector("#logout-btn"),
-  badge: document.querySelector("#user-badge"),
+  profileMenuWrap: document.querySelector("#profile-menu-wrap"),
+  profileTrigger: document.querySelector("#profile-trigger"),
+  profileTriggerAvatar: document.querySelector("#profile-trigger-avatar"),
+  profileTriggerLabel: document.querySelector("#profile-trigger-label"),
+  profileMenu: document.querySelector("#profile-menu"),
+  profileMenuUsername: document.querySelector("#profile-menu-username"),
+  profileAdminLink: document.querySelector("#profile-admin-link"),
+  profileLogout: document.querySelector("#profile-logout"),
   authStatus: document.querySelector("#auth-status"),
   catalog: document.querySelector("#catalog"),
   catalogStatus: document.querySelector("#catalog-status"),
   catalogCount: document.querySelector("#catalog-count"),
   refresh: document.querySelector("#refresh-btn"),
-  accountLink: document.querySelector("#account-link"),
-  publishLink: document.querySelector("#publish-link"),
+  heroPublishLink: document.querySelector("#hero-publish-link"),
+  footerAccountLink: document.querySelector("#footer-account-link"),
+  footerPublishLink: document.querySelector("#footer-publish-link"),
   accountPanel: document.querySelector("#account-panel"),
   listingPanel: document.querySelector("#listing-panel"),
   adminPanel: document.querySelector("#admin-panel"),
@@ -136,13 +263,29 @@ function hasRole(role) {
   return state.roles.includes(role);
 }
 
-function renderSession() {
-  elements.badge.textContent = state.authenticated ? state.username : "Visiteur";
+function setProfileMenu(open) {
+  const shouldOpen = Boolean(open && state.authenticated);
+  elements.profileMenu.classList.toggle("hidden", !shouldOpen);
+  elements.profileTrigger.setAttribute("aria-expanded", String(shouldOpen));
+}
 
+function renderSession() {
   elements.login.classList.toggle("hidden", state.authenticated);
-  elements.logout.classList.toggle("hidden", !state.authenticated);
-  elements.accountLink.classList.toggle("hidden", !state.authenticated);
-  elements.publishLink.classList.toggle("hidden", !state.authenticated);
+  elements.profileMenuWrap.classList.toggle("hidden", !state.authenticated);
+
+  if (state.authenticated) {
+    const username = state.username ?? "Utilisateur";
+    elements.profileTriggerLabel.textContent = username;
+    elements.profileMenuUsername.textContent = username;
+    elements.profileTriggerAvatar.textContent = username.slice(0, 1).toUpperCase();
+  } else {
+    setProfileMenu(false);
+  }
+
+  elements.profileAdminLink.classList.toggle("hidden", !hasRole("ADMIN"));
+  elements.heroPublishLink.classList.toggle("hidden", !state.authenticated);
+  elements.footerAccountLink.classList.toggle("hidden", !state.authenticated);
+  elements.footerPublishLink.classList.toggle("hidden", !state.authenticated);
   elements.accountPanel.classList.toggle("hidden", !state.authenticated);
   elements.listingPanel.classList.toggle("hidden", !state.authenticated);
   elements.adminPanel.classList.toggle("hidden", !hasRole("ADMIN"));
@@ -200,15 +343,12 @@ function attachCatalogPhoto(card, photoUrl, title) {
   const image = document.createElement("img");
   image.className = "card-photo";
   image.alt = `Photo de ${title}`;
-  image.hidden = true;
   image.decoding = "async";
-  image.loading = "lazy";
   image.addEventListener("load", () => {
     card.classList.add("has-photo");
-    image.hidden = false;
+    card.prepend(image);
   }, { once: true });
   image.addEventListener("error", () => image.remove(), { once: true });
-  card.prepend(image);
   image.src = new URL(photoUrl, new URL(API_URL, window.location.href)).href;
 }
 
@@ -256,13 +396,34 @@ async function loadCatalog() {
   }
 }
 
+function friendlyRoles(roles) {
+  const known = [];
+  if (roles.includes("ADMIN")) known.push("Administrateur");
+  if (roles.includes("USER")) known.push("Membre");
+  return known.length ? known : ["Membre"];
+}
+
 async function loadMe() {
   if (!state.authenticated) return;
   try {
     const me = await apiFetch("/me");
-    elements.meOutput.textContent = JSON.stringify(me, null, 2);
-  } catch (error) {
-    elements.meOutput.textContent = error.message;
+    const username = escapeHtml(me.username ?? state.username ?? "Utilisateur");
+    const roles = friendlyRoles(Array.isArray(me.roles) ? me.roles : []);
+    const initial = escapeHtml(String(me.username ?? state.username ?? "U").slice(0, 1).toUpperCase());
+
+    elements.meOutput.innerHTML = `
+      <div class="profile-avatar" aria-hidden="true">${initial}</div>
+      <div class="profile-copy">
+        <p class="profile-label">Connecté en tant que</p>
+        <strong class="profile-name">${username}</strong>
+        <div class="role-list" aria-label="Rôles du compte">
+          ${roles.map((role) => `<span class="role-badge">${escapeHtml(role)}</span>`).join("")}
+        </div>
+      </div>
+    `;
+  } catch {
+    elements.meOutput.innerHTML =
+      '<p class="form-message is-error">Impossible de charger les informations du compte.</p>';
   }
 }
 
@@ -279,8 +440,32 @@ elements.login.addEventListener("click", () => {
   keycloak.login();
 });
 
-elements.logout.addEventListener("click", () => {
+elements.profileTrigger.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const open = elements.profileTrigger.getAttribute("aria-expanded") !== "true";
+  setProfileMenu(open);
+});
+
+elements.profileMenu.addEventListener("click", (event) => {
+  const target = event.target.closest("a, button");
+  if (target) setProfileMenu(false);
+});
+
+elements.profileLogout.addEventListener("click", () => {
   keycloak.logout({ redirectUri: window.location.origin });
+});
+
+document.addEventListener("click", (event) => {
+  if (!elements.profileMenuWrap.contains(event.target)) {
+    setProfileMenu(false);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && elements.profileTrigger.getAttribute("aria-expanded") === "true") {
+    setProfileMenu(false);
+    elements.profileTrigger.focus();
+  }
 });
 
 elements.refresh.addEventListener("click", loadCatalog);
@@ -313,7 +498,8 @@ async function prepareListingPhoto(file) {
 
 elements.listingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  elements.listingMessage.textContent = "Publication…";
+  elements.listingMessage.className = "form-message is-pending";
+  elements.listingMessage.textContent = "Publication en cours…";
 
   const data = new FormData(elements.listingForm);
   const submit = elements.listingForm.querySelector("button[type=submit]");
@@ -335,14 +521,16 @@ elements.listingForm.addEventListener("submit", async (event) => {
 
     const createdTitle = String(data.get("title"));
     elements.listingForm.reset();
+    elements.listingMessage.className = "form-message is-pending";
     elements.listingMessage.textContent =
-      "Annonce créée. Propagation de l'événement vers le catalogue…";
+      "Annonce publiée. Mise à jour du catalogue…";
 
     for (let attempt = 1; attempt <= 10; attempt += 1) {
       const items = await apiFetch("/catalog");
       if (items.some((item) => item.title === createdTitle)) {
+        elements.listingMessage.className = "form-message is-success";
         elements.listingMessage.textContent =
-          "Annonce créée et projetée dans le catalogue via RabbitMQ.";
+          "Votre annonce est maintenant visible dans le catalogue.";
         break;
       }
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -350,19 +538,32 @@ elements.listingForm.addEventListener("submit", async (event) => {
 
     await loadCatalog();
   } catch (error) {
-    elements.listingMessage.textContent = `Erreur : ${error.message}`;
+    elements.listingMessage.className = "form-message is-error";
+    elements.listingMessage.textContent = error.message;
   } finally {
     submit.disabled = false;
   }
 });
 
 elements.adminCheck.addEventListener("click", async () => {
-  elements.adminOutput.textContent = "Test en cours…";
+  elements.adminCheck.disabled = true;
+  elements.adminOutput.innerHTML = '<p class="muted">Chargement des statistiques…</p>';
+
   try {
     const result = await apiFetch("/admin/stats");
-    elements.adminOutput.textContent = JSON.stringify(result, null, 2);
-  } catch (error) {
-    elements.adminOutput.textContent = error.message;
+    const listings = Number.isFinite(Number(result.listings)) ? Number(result.listings) : 0;
+    elements.adminOutput.innerHTML = `
+      <article class="stat-card">
+        <span class="stat-label">Annonces publiées</span>
+        <strong class="stat-value">${listings}</strong>
+        <span class="stat-caption">dans le service d’annonces</span>
+      </article>
+    `;
+  } catch {
+    elements.adminOutput.innerHTML =
+      '<p class="form-message is-error">Impossible de charger les statistiques.</p>';
+  } finally {
+    elements.adminCheck.disabled = false;
   }
 });
 

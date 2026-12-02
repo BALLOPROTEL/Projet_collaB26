@@ -36,6 +36,8 @@ test("le catalogue public est visible sans authentification", async ({ page }, t
   }).toBeGreaterThanOrEqual(3);
 
   await expect(page.locator("#auth-status")).toHaveAttribute("data-ready", "true");
+  await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
+  await expect(page.locator("#profile-menu-wrap")).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("ux-catalogue-desktop.png"), fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -49,20 +51,35 @@ test("la fondation visuelle conserve le focus clavier et la largeur du catalogue
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.keyboard.press("Tab");
-  const catalogueLink = page.getByRole("link", { name: "Catalogue", exact: true });
-  await expect(catalogueLink).toBeFocused();
-  await expect(catalogueLink).toHaveCSS("outline-style", "solid");
-  await expect(catalogueLink).toHaveCSS("outline-width", "3px");
-  await expect(page.getByRole("link", { name: "Mon compte" })).toBeHidden();
+  const skipLink = page.getByRole("link", { name: "Aller au catalogue" });
+  await expect(skipLink).toBeFocused();
+  await expect(skipLink).toHaveCSS("outline-style", "solid");
+  await expect(skipLink).toHaveCSS("outline-width", "3px");
+  await expect(page.locator("#profile-menu-wrap")).toBeHidden();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#catalogue$/);
   await expect(page.getByRole("heading", { name: "Objets disponibles" })).toBeVisible();
 
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect.poll(async () => page.evaluate(() =>
-      document.documentElement.scrollWidth <= document.documentElement.clientWidth
-    )).toBe(true);
+    const overflow = await page.evaluate(() => {
+      const viewport = document.documentElement.clientWidth;
+      return [...document.querySelectorAll("body *")]
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.right > viewport + 1 || rect.left < -1;
+        })
+        .slice(0, 10)
+        .map((element) => ({
+          tag: element.tagName,
+          id: element.id,
+          className: String(element.className),
+          left: Math.round(element.getBoundingClientRect().left),
+          right: Math.round(element.getBoundingClientRect().right),
+          viewport
+        }));
+    });
+    expect(overflow, `Débordement horizontal à ${width}px`).toEqual([]);
   }
 });
 
@@ -116,12 +133,29 @@ test("le catalogue distingue une liste vide d’une erreur et permet de réessay
 test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => {
   await login(page, "user1", "User123!");
 
-  await expect(page.locator("#user-badge")).toContainText("user1");
+  await expect(page.getByRole("button", { name: "Se connecter" })).toBeHidden();
+  await expect(page.locator("#profile-trigger")).toBeVisible();
+  await expect(page.locator("#profile-trigger-label")).toHaveText("user1");
   await expect(page.locator("#account-panel")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "#account-panel");
-  await expect(page.getByRole("link", { name: "Publier une annonce" })).toHaveAttribute("href", "#listing-panel");
+
+  await page.locator("#profile-trigger").click();
+  await expect(page.locator("#profile-menu")).toBeVisible();
+  await expect(page.locator("#profile-menu").getByRole("link", { name: "Mon profil" })).toHaveAttribute("href", "#account-panel");
+  await expect(page.locator("#profile-menu").getByRole("link", { name: "Publier une annonce" })).toHaveAttribute("href", "#listing-panel");
+  await expect(page.locator("#profile-admin-link")).toBeHidden();
+  await expect(page.locator("#profile-logout")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#profile-menu")).toBeHidden();
+  await expect(page.locator("#profile-trigger")).toBeFocused();
   await expect(page.locator("#listing-panel")).toBeVisible();
   await expect(page.locator("#admin-panel")).toBeHidden();
+  await expect(page.locator("#account-panel pre")).toHaveCount(0);
+  await expect(page.locator("#me-output")).toContainText("Connecté en tant que");
+  await expect(page.locator("#me-output")).toContainText("Membre");
+  await expect(page.getByLabel("Titre de l’objet")).toBeVisible();
+  await expect(page.getByLabel("Description")).toBeVisible();
+  await expect(page.getByLabel("Prix")).toBeVisible();
 
   const title = `E2E Collector ${Date.now()}`;
 
@@ -133,9 +167,10 @@ test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => 
   await page.getByRole("button", { name: "Publier l'annonce" }).click();
 
   await expect(page.locator("#listing-message")).toContainText(
-    "Annonce créée et projetée dans le catalogue via RabbitMQ.",
+    "Votre annonce est maintenant visible dans le catalogue.",
     { timeout: 20_000 }
   );
+  await expect(page.locator("#listing-message")).toHaveClass(/is-success/);
 
   const card = page.locator("article.card").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
   await expect(card).toBeVisible();
@@ -174,14 +209,23 @@ test("USER publie une photo qui reste visible dans le catalogue public", async (
   }
 });
 
-test("ADMIN accède à la route d'administration", async ({ page }) => {
+test("ADMIN accède à une vue d'administration lisible", async ({ page }, testInfo) => {
   await login(page, "admin1", "Admin123!");
 
-  await expect(page.locator("#user-badge")).toContainText("admin1");
+  await expect(page.locator("#profile-trigger-label")).toHaveText("admin1");
   await expect(page.locator("#admin-panel")).toBeVisible();
+  await expect(page.locator("#admin-panel pre")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Tester l'accès admin" }).click();
-  await expect(page.locator("#admin-output")).toContainText(
-    "Admin access granted"
-  );
+  await page.locator("#profile-trigger").click();
+  await expect(page.locator("#profile-menu")).toBeVisible();
+  await expect(page.locator("#profile-admin-link")).toBeVisible();
+  await expect(page.locator("#profile-admin-link")).toHaveAttribute("href", "#admin-panel");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#me-output")).toContainText("Administrateur");
+
+  await page.locator("#admin-panel").getByRole("button", { name: "Actualiser" }).click();
+  await expect(page.locator("#admin-output")).toContainText("Annonces publiées");
+  await expect(page.locator("#admin-output .stat-value")).toHaveText(/^\d+$/);
+
+  await page.screenshot({ path: testInfo.outputPath("ux-admin.png"), fullPage: true });
 });
