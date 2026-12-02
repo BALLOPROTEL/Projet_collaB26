@@ -64,6 +64,52 @@ test("la fondation visuelle conserve le focus clavier et la largeur du catalogue
   }
 });
 
+test("le catalogue conserve les cartes sans photo et avec une photo indisponible", async ({ page }, testInfo) => {
+  const entries = [
+    { title: "Objet photographié", photoUrl: "/api/listings/1/photo" },
+    { title: "Objet sans photo" },
+    { title: "Objet dont la photo manque", photoUrl: "/api/listings/3/photo" }
+  ].map((item) => ({ ...item, description: "État détaillé de l’objet", price: 49, seller: "Camille" }));
+
+  await page.route("**/api/listings/1/photo", (route) => route.fulfill({
+    contentType: "image/png",
+    body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAFQAAABGCAIAAADdFyQGAAAA/klEQVR4nO2bzQkCMRhEXbEir7ZhDRawhWwB1uDRFryKHdiKh4AEBDeHcT7kzTstu5DkZUJ+IDs9H9cNlW11AyqJPJXIU4k8lchTiTyVnbzEy2mWl9k4nhdtgZPwYPM77R5hF6CHvUzeE7u2oiRPJfJUIk8FLa/f3g4y3+7v5+WwL2lDgXyv3b/xd4F72H+aj3z6EVb5VT2zP3rC88kPpuoMP8lTibyFwWXcudoneRerqZo3ee7kv+j5t7cFe/smCT3YNKqEezLhUYk8lchTiTyVyFOJPJXIU4k8lchTiTyVyCuQ3wc3VIROXnnfvgH92eDvQA/7yFOJPJXIU3kBDnE4GoVi3EgAAAAASUVORK5CYII=", "base64")
+  }));
+  await page.route("**/api/listings/3/photo", (route) => route.fulfill({ status: 404 }));
+  await page.route("**/api/catalog", (route) => route.fulfill({ json: entries, headers: { "Access-Control-Allow-Origin": "*" } }));
+
+  await page.goto("/");
+  const cards = page.locator("article.card");
+  await expect(cards.locator("h3")).toHaveText(entries.map((entry) => entry.title));
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(cards.nth(0).locator("img")).toBeVisible();
+    await expect(cards.nth(1).locator("img")).toHaveCount(0);
+    await expect(cards.nth(2).locator("img")).toHaveCount(0);
+    await expect(cards.locator(".price")).toHaveCount(3);
+    await page.screenshot({ path: testInfo.outputPath("ux-cartes-" + width + ".png"), fullPage: true });
+  }
+});
+
+test("le catalogue distingue une liste vide d’une erreur et permet de réessayer", async ({ page }) => {
+  let failing = false;
+  await page.route("**/api/catalog", (route) => route.fulfill({
+    status: failing ? 503 : 200,
+    json: failing ? { error: "Indisponible" } : [],
+    headers: { "Access-Control-Allow-Origin": "*" }
+  }));
+
+  await page.goto("/");
+  const status = page.locator("#catalog-status");
+  await expect(status).toHaveText("Aucune annonce pour le moment.");
+  failing = true;
+  await page.getByRole("button", { name: "Actualiser" }).click();
+  await expect(status).toContainText("Impossible de charger les annonces.");
+  failing = false;
+  await page.getByRole("button", { name: "Actualiser" }).click();
+  await expect(status).toHaveText("Aucune annonce pour le moment.");
+});
+
 test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => {
   await login(page, "user1", "User123!");
 
