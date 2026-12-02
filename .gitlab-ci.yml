@@ -18,7 +18,7 @@ validate:
   image: docker:27.5.1-cli
 
   before_script:
-    - apk add --no-cache bash jq docker-cli-compose
+    - apk add --no-cache bash jq docker-cli-compose kubectl
 
   script:
     - echo "=== Validation structure Collector.shop ==="
@@ -34,6 +34,11 @@ validate:
     - test -f scripts/test-performance.mjs
     - test -f tests/e2e/collector.spec.js
     - test -f docs/04-devops/demo-gitlab-ci.md
+    - test -f docs/04-devops/demo-kind.md
+    - test -f infra/k8s/kustomization.yaml
+    - test -f scripts/kind-up.sh
+    - test -f scripts/kind-smoke.sh
+    - test -f scripts/kind-down.sh
 
 
     - jq empty infra/keycloak/collector-realm.json
@@ -42,6 +47,8 @@ validate:
 
     - docker compose config -q
     - docker compose -f compose.jenkins.yaml config -q
+    - kubectl kustomize infra/k8s >/tmp/collector-k8s.yaml
+    - test -s /tmp/collector-k8s.yaml
 
     - 'echo "VALIDATION STRUCTURE: PASS"'
 
@@ -197,6 +204,9 @@ integration:
 
     - echo "=== Recette distribuée ==="
     - bash scripts/test-microservices.sh
+
+    - echo "=== Test Redis ciblé ==="
+    - npm run test:redis
 
     - echo "=== Tests E2E Playwright ==="
     - npm run test:e2e
