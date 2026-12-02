@@ -52,13 +52,14 @@ app.get("/catalog", async (_req, res, next) => {
 
     // Retrieve catalog from PostgreSQL
     const { rows } = await pool.query(
-      `SELECT id, source, source_id, title, description, price_cents, seller, created_at
+      `SELECT id, source, source_id, title, description, price_cents, seller, created_at, has_photo
        FROM catalog_items ORDER BY created_at DESC, id DESC`
     );
 
-    const catalog = rows.map((item) => ({
+    const catalog = rows.map(({ has_photo: hasPhoto, ...item }) => ({
       ...item,
-      price: item.price_cents / 100
+      price: item.price_cents / 100,
+      ...(item.source === "listing" && hasPhoto ? { photoUrl: "/api/listings/" + item.source_id + "/photo" } : {})
     }));
 
     // Store catalog in Redis
