@@ -130,7 +130,7 @@ test("le catalogue distingue une liste vide d’une erreur et permet de réessay
   await expect(status).toHaveText("Aucune annonce pour le moment.");
 });
 
-test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => {
+test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }, testInfo) => {
   await login(page, "user1", "User123!");
 
   await expect(page.getByRole("button", { name: "Se connecter" })).toBeHidden();
@@ -138,12 +138,20 @@ test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => 
   await expect(page.locator("#profile-trigger-label")).toHaveText("user1");
   await expect(page.locator("#account-panel")).toBeVisible();
 
-  await page.locator("#profile-trigger").click();
+  await page.locator("#profile-trigger").focus();
+  await page.keyboard.press("ArrowDown");
   await expect(page.locator("#profile-menu")).toBeVisible();
-  await expect(page.locator("#profile-menu").getByRole("link", { name: "Mon profil" })).toHaveAttribute("href", "#account-panel");
+  const profileLink = page.locator("#profile-menu").getByRole("link", { name: "Mon profil" });
+  await expect(profileLink).toBeFocused();
+  await expect(profileLink).toHaveAttribute("href", "#account-panel");
   await expect(page.locator("#profile-menu").getByRole("link", { name: "Publier une annonce" })).toHaveAttribute("href", "#listing-panel");
   await expect(page.locator("#profile-admin-link")).toBeHidden();
   await expect(page.locator("#profile-logout")).toBeVisible();
+
+  await page.keyboard.press("End");
+  await expect(page.locator("#profile-logout")).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(profileLink).toBeFocused();
 
   await page.keyboard.press("Escape");
   await expect(page.locator("#profile-menu")).toBeHidden();
@@ -153,9 +161,11 @@ test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }) => 
   await expect(page.locator("#account-panel pre")).toHaveCount(0);
   await expect(page.locator("#me-output")).toContainText("Connecté en tant que");
   await expect(page.locator("#me-output")).toContainText("Membre");
+  await page.screenshot({ path: testInfo.outputPath("ux-user-profile.png"), fullPage: true });
   await expect(page.getByLabel("Titre de l’objet")).toBeVisible();
   await expect(page.getByLabel("Description")).toBeVisible();
   await expect(page.getByLabel("Prix")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("ux-user-publish-form.png"), fullPage: true });
 
   const title = `E2E Collector ${Date.now()}`;
 
