@@ -1,4 +1,5 @@
 import Keycloak from "keycloak-js";
+import { escapeHtml, formatPrice, friendlyRoles } from "./ui-utils.js";
 import "./style.css";
 
 const API_URL =
@@ -188,7 +189,7 @@ app.innerHTML = `
               <div>
                 <div class="eyebrow">Administration</div>
                 <h3 id="admin-title">Vue d’ensemble</h3>
-                <p class="panel-intro">Les informations réellement disponibles dans la plateforme, sans métriques artificielles.</p>
+                <p class="panel-intro">Consultez les annonces publiées et gardez une vue simple sur l’activité du catalogue.</p>
               </div>
               <button id="admin-check-btn" class="btn btn-ghost">Actualiser</button>
             </div>
@@ -278,6 +279,7 @@ function renderSession() {
     elements.profileTriggerLabel.textContent = username;
     elements.profileMenuUsername.textContent = username;
     elements.profileTriggerAvatar.textContent = username.slice(0, 1).toUpperCase();
+    elements.profileTrigger.setAttribute("aria-label", `Ouvrir le menu de ${username}`);
   } else {
     setProfileMenu(false);
   }
@@ -328,12 +330,6 @@ async function apiFetch(path, options = {}) {
   return body;
 }
 
-function formatPrice(value) {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR"
-  }).format(value);
-}
 
 let catalogRequest = 0;
 
@@ -396,12 +392,6 @@ async function loadCatalog() {
   }
 }
 
-function friendlyRoles(roles) {
-  const known = [];
-  if (roles.includes("ADMIN")) known.push("Administrateur");
-  if (roles.includes("USER")) known.push("Membre");
-  return known.length ? known : ["Membre"];
-}
 
 async function loadMe() {
   if (!state.authenticated) return;
@@ -427,18 +417,15 @@ async function loadMe() {
   }
 }
 
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
 
 elements.login.addEventListener("click", () => {
   keycloak.login();
 });
+
+function getProfileMenuItems() {
+  return [...elements.profileMenu.querySelectorAll('[role="menuitem"]')]
+    .filter((item) => !item.classList.contains("hidden"));
+}
 
 elements.profileTrigger.addEventListener("click", (event) => {
   event.stopPropagation();
@@ -446,9 +433,33 @@ elements.profileTrigger.addEventListener("click", (event) => {
   setProfileMenu(open);
 });
 
+elements.profileTrigger.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowDown") return;
+  event.preventDefault();
+  setProfileMenu(true);
+  getProfileMenuItems()[0]?.focus();
+});
+
 elements.profileMenu.addEventListener("click", (event) => {
   const target = event.target.closest("a, button");
   if (target) setProfileMenu(false);
+});
+
+elements.profileMenu.addEventListener("keydown", (event) => {
+  const items = getProfileMenuItems();
+  if (!items.length) return;
+
+  const current = Math.max(0, items.indexOf(document.activeElement));
+  let next = current;
+
+  if (event.key === "ArrowDown") next = (current + 1) % items.length;
+  else if (event.key === "ArrowUp") next = (current - 1 + items.length) % items.length;
+  else if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = items.length - 1;
+  else return;
+
+  event.preventDefault();
+  items[next].focus();
 });
 
 elements.profileLogout.addEventListener("click", () => {
