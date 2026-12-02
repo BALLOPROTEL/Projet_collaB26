@@ -1,4 +1,6 @@
 import Keycloak from "keycloak-js";
+import { renderAppShell } from "./app-shell.js";
+import { escapeHtml, formatPrice, friendlyRoles } from "./ui-utils.js";
 import "./style.css";
 
 const API_URL =
@@ -19,109 +21,26 @@ const state = {
 
 const app = document.querySelector("#app");
 
-app.innerHTML = `
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand" aria-label="Collector.shop">
-        <span class="brand-mark" aria-hidden="true">C</span>
-        <span class="brand-name">Collector.shop</span>
-      </div>
-      <nav class="site-nav" aria-label="Navigation principale">
-        <a href="#catalogue">Catalogue</a>
-        <a id="account-link" href="#account-panel" class="hidden">Mon compte</a>
-        <a id="publish-link" href="#listing-panel" class="hidden">Publier une annonce</a>
-      </nav>
-      <div class="actions">
-        <span id="user-badge" class="muted">Visiteur</span>
-        <button id="login-btn" class="btn">Se connecter</button>
-        <button id="logout-btn" class="btn secondary hidden">Se déconnecter</button>
-      </div>
-    </header>
-
-    <main>
-      <section class="hero" aria-labelledby="page-title">
-        <div class="hero-copy">
-          <div class="eyebrow">Marketplace de collection</div>
-          <h1 id="page-title">Des pièces qui méritent une deuxième histoire.</h1>
-          <p>
-            Parcourez les objets proposés par la communauté et publiez les vôtres
-            lorsque vous êtes connecté.
-          </p>
-          <div id="auth-status" class="status" role="status"></div>
-        </div>
-        <aside class="hero-note" aria-label="À propos du catalogue">
-          <span class="hero-note-label">Collector.shop</span>
-          <p>Une sélection simple, lisible et centrée sur les objets.</p>
-          <a href="#catalogue">Voir les annonces</a>
-        </aside>
-      </section>
-
-      <section id="catalogue" class="content" aria-labelledby="catalogue-title" tabindex="-1">
-        <div class="section-head">
-          <div>
-            <div class="eyebrow">Catalogue</div>
-            <h2 id="catalogue-title">Objets disponibles</h2>
-            <p id="catalog-count" class="catalog-count" aria-live="polite"></p>
-          </div>
-          <button id="refresh-btn" class="btn secondary">Actualiser</button>
-        </div>
-
-        <p id="catalog-status" class="catalog-status" role="status"></p>
-        <div id="catalog" class="grid" aria-busy="false"></div>
-
-        <div class="panels">
-          <section id="account-panel" class="panel hidden" tabindex="-1">
-            <h3>Espace utilisateur</h3>
-            <p class="muted">
-              Retrouvez ici les informations liées à votre session et à votre activité.
-            </p>
-            <pre id="me-output">Chargement…</pre>
-          </section>
-
-          <section id="listing-panel" class="panel hidden" tabindex="-1">
-            <h3>Créer une annonce</h3>
-            <form id="listing-form">
-              <input name="title" placeholder="Titre de l'objet" required maxlength="120" />
-              <textarea name="description" placeholder="Description" required></textarea>
-              <input name="price" type="number" step="0.01" min="0" placeholder="Prix en €" required />
-              <label for="listing-photo">Photo (facultative)</label>
-              <input id="listing-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" />
-              <small id="photo-help" class="muted">JPG, PNG ou WebP, 10 Mo maximum. La photo est redimensionnée avant envoi.</small>
-              <button class="btn" type="submit">Publier l'annonce</button>
-            </form>
-            <p id="listing-message" class="muted"></p>
-          </section>
-
-          <section id="admin-panel" class="panel hidden">
-            <h3>Espace administration</h3>
-            <p class="muted">
-              Consultez les informations réservées à l'administration.
-            </p>
-            <button id="admin-check-btn" class="btn" aria-label="Tester l'accès admin">Afficher les statistiques</button>
-            <pre id="admin-output">Aucune donnée chargée.</pre>
-          </section>
-        </div>
-      </section>
-    </main>
-
-    <footer>
-      <span class="footer-brand">Collector.shop</span>
-      <span>Marketplace d’objets de collection.</span>
-    </footer>
-  </div>
-`;
+app.innerHTML = renderAppShell();
 
 const elements = {
   login: document.querySelector("#login-btn"),
-  logout: document.querySelector("#logout-btn"),
-  badge: document.querySelector("#user-badge"),
+  profileMenuWrap: document.querySelector("#profile-menu-wrap"),
+  profileTrigger: document.querySelector("#profile-trigger"),
+  profileTriggerAvatar: document.querySelector("#profile-trigger-avatar"),
+  profileTriggerLabel: document.querySelector("#profile-trigger-label"),
+  profileMenu: document.querySelector("#profile-menu"),
+  profileMenuUsername: document.querySelector("#profile-menu-username"),
+  profileAdminLink: document.querySelector("#profile-admin-link"),
+  profileLogout: document.querySelector("#profile-logout"),
   authStatus: document.querySelector("#auth-status"),
   catalog: document.querySelector("#catalog"),
   catalogStatus: document.querySelector("#catalog-status"),
   catalogCount: document.querySelector("#catalog-count"),
   refresh: document.querySelector("#refresh-btn"),
-  accountLink: document.querySelector("#account-link"),
-  publishLink: document.querySelector("#publish-link"),
+  heroPublishLink: document.querySelector("#hero-publish-link"),
+  footerAccountLink: document.querySelector("#footer-account-link"),
+  footerPublishLink: document.querySelector("#footer-publish-link"),
   accountPanel: document.querySelector("#account-panel"),
   listingPanel: document.querySelector("#listing-panel"),
   adminPanel: document.querySelector("#admin-panel"),
@@ -136,13 +55,30 @@ function hasRole(role) {
   return state.roles.includes(role);
 }
 
-function renderSession() {
-  elements.badge.textContent = state.authenticated ? state.username : "Visiteur";
+function setProfileMenu(open) {
+  const shouldOpen = Boolean(open && state.authenticated);
+  elements.profileMenu.classList.toggle("hidden", !shouldOpen);
+  elements.profileTrigger.setAttribute("aria-expanded", String(shouldOpen));
+}
 
+function renderSession() {
   elements.login.classList.toggle("hidden", state.authenticated);
-  elements.logout.classList.toggle("hidden", !state.authenticated);
-  elements.accountLink.classList.toggle("hidden", !state.authenticated);
-  elements.publishLink.classList.toggle("hidden", !state.authenticated);
+  elements.profileMenuWrap.classList.toggle("hidden", !state.authenticated);
+
+  if (state.authenticated) {
+    const username = state.username ?? "Utilisateur";
+    elements.profileTriggerLabel.textContent = username;
+    elements.profileMenuUsername.textContent = username;
+    elements.profileTriggerAvatar.textContent = username.slice(0, 1).toUpperCase();
+    elements.profileTrigger.setAttribute("aria-label", `Ouvrir le menu de ${username}`);
+  } else {
+    setProfileMenu(false);
+  }
+
+  elements.profileAdminLink.classList.toggle("hidden", !hasRole("ADMIN"));
+  elements.heroPublishLink.classList.toggle("hidden", !state.authenticated);
+  elements.footerAccountLink.classList.toggle("hidden", !state.authenticated);
+  elements.footerPublishLink.classList.toggle("hidden", !state.authenticated);
   elements.accountPanel.classList.toggle("hidden", !state.authenticated);
   elements.listingPanel.classList.toggle("hidden", !state.authenticated);
   elements.adminPanel.classList.toggle("hidden", !hasRole("ADMIN"));
@@ -185,12 +121,6 @@ async function apiFetch(path, options = {}) {
   return body;
 }
 
-function formatPrice(value) {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR"
-  }).format(value);
-}
 
 let catalogRequest = 0;
 
@@ -200,15 +130,12 @@ function attachCatalogPhoto(card, photoUrl, title) {
   const image = document.createElement("img");
   image.className = "card-photo";
   image.alt = `Photo de ${title}`;
-  image.hidden = true;
   image.decoding = "async";
-  image.loading = "lazy";
   image.addEventListener("load", () => {
     card.classList.add("has-photo");
-    image.hidden = false;
+    card.prepend(image);
   }, { once: true });
   image.addEventListener("error", () => image.remove(), { once: true });
-  card.prepend(image);
   image.src = new URL(photoUrl, new URL(API_URL, window.location.href)).href;
 }
 
@@ -256,31 +183,91 @@ async function loadCatalog() {
   }
 }
 
+
 async function loadMe() {
   if (!state.authenticated) return;
   try {
     const me = await apiFetch("/me");
-    elements.meOutput.textContent = JSON.stringify(me, null, 2);
-  } catch (error) {
-    elements.meOutput.textContent = error.message;
+    const username = escapeHtml(me.username ?? state.username ?? "Utilisateur");
+    const roles = friendlyRoles(Array.isArray(me.roles) ? me.roles : []);
+    const initial = escapeHtml(String(me.username ?? state.username ?? "U").slice(0, 1).toUpperCase());
+
+    elements.meOutput.innerHTML = `
+      <div class="profile-avatar" aria-hidden="true">${initial}</div>
+      <div class="profile-copy">
+        <p class="profile-label">Connecté en tant que</p>
+        <strong class="profile-name">${username}</strong>
+        <div class="role-list" aria-label="Rôles du compte">
+          ${roles.map((role) => `<span class="role-badge">${escapeHtml(role)}</span>`).join("")}
+        </div>
+      </div>
+    `;
+  } catch {
+    elements.meOutput.innerHTML =
+      '<p class="form-message is-error">Impossible de charger les informations du compte.</p>';
   }
 }
 
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
 
 elements.login.addEventListener("click", () => {
   keycloak.login();
 });
 
-elements.logout.addEventListener("click", () => {
+function getProfileMenuItems() {
+  return [...elements.profileMenu.querySelectorAll('[role="menuitem"]')]
+    .filter((item) => !item.classList.contains("hidden"));
+}
+
+elements.profileTrigger.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const open = elements.profileTrigger.getAttribute("aria-expanded") !== "true";
+  setProfileMenu(open);
+});
+
+elements.profileTrigger.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowDown") return;
+  event.preventDefault();
+  setProfileMenu(true);
+  getProfileMenuItems()[0]?.focus();
+});
+
+elements.profileMenu.addEventListener("click", (event) => {
+  const target = event.target.closest("a, button");
+  if (target) setProfileMenu(false);
+});
+
+elements.profileMenu.addEventListener("keydown", (event) => {
+  const items = getProfileMenuItems();
+  if (!items.length) return;
+
+  const current = Math.max(0, items.indexOf(document.activeElement));
+  let next = current;
+
+  if (event.key === "ArrowDown") next = (current + 1) % items.length;
+  else if (event.key === "ArrowUp") next = (current - 1 + items.length) % items.length;
+  else if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = items.length - 1;
+  else return;
+
+  event.preventDefault();
+  items[next].focus();
+});
+
+elements.profileLogout.addEventListener("click", () => {
   keycloak.logout({ redirectUri: window.location.origin });
+});
+
+document.addEventListener("click", (event) => {
+  if (!elements.profileMenuWrap.contains(event.target)) {
+    setProfileMenu(false);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && elements.profileTrigger.getAttribute("aria-expanded") === "true") {
+    setProfileMenu(false);
+    elements.profileTrigger.focus();
+  }
 });
 
 elements.refresh.addEventListener("click", loadCatalog);
@@ -313,7 +300,8 @@ async function prepareListingPhoto(file) {
 
 elements.listingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  elements.listingMessage.textContent = "Publication…";
+  elements.listingMessage.className = "form-message is-pending";
+  elements.listingMessage.textContent = "Publication en cours…";
 
   const data = new FormData(elements.listingForm);
   const submit = elements.listingForm.querySelector("button[type=submit]");
@@ -335,14 +323,16 @@ elements.listingForm.addEventListener("submit", async (event) => {
 
     const createdTitle = String(data.get("title"));
     elements.listingForm.reset();
+    elements.listingMessage.className = "form-message is-pending";
     elements.listingMessage.textContent =
-      "Annonce créée. Propagation de l'événement vers le catalogue…";
+      "Annonce publiée. Mise à jour du catalogue…";
 
     for (let attempt = 1; attempt <= 10; attempt += 1) {
       const items = await apiFetch("/catalog");
       if (items.some((item) => item.title === createdTitle)) {
+        elements.listingMessage.className = "form-message is-success";
         elements.listingMessage.textContent =
-          "Annonce créée et projetée dans le catalogue via RabbitMQ.";
+          "Votre annonce est maintenant visible dans le catalogue.";
         break;
       }
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -350,19 +340,32 @@ elements.listingForm.addEventListener("submit", async (event) => {
 
     await loadCatalog();
   } catch (error) {
-    elements.listingMessage.textContent = `Erreur : ${error.message}`;
+    elements.listingMessage.className = "form-message is-error";
+    elements.listingMessage.textContent = error.message;
   } finally {
     submit.disabled = false;
   }
 });
 
 elements.adminCheck.addEventListener("click", async () => {
-  elements.adminOutput.textContent = "Test en cours…";
+  elements.adminCheck.disabled = true;
+  elements.adminOutput.innerHTML = '<p class="muted">Chargement des statistiques…</p>';
+
   try {
     const result = await apiFetch("/admin/stats");
-    elements.adminOutput.textContent = JSON.stringify(result, null, 2);
-  } catch (error) {
-    elements.adminOutput.textContent = error.message;
+    const listings = Number.isFinite(Number(result.listings)) ? Number(result.listings) : 0;
+    elements.adminOutput.innerHTML = `
+      <article class="stat-card">
+        <span class="stat-label">Annonces publiées</span>
+        <strong class="stat-value">${listings}</strong>
+        <span class="stat-caption">dans le service d’annonces</span>
+      </article>
+    `;
+  } catch {
+    elements.adminOutput.innerHTML =
+      '<p class="form-message is-error">Impossible de charger les statistiques.</p>';
+  } finally {
+    elements.adminCheck.disabled = false;
   }
 });
 
