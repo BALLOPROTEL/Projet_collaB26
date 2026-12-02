@@ -1,0 +1,183 @@
+# Politique de sécurité — Collector.shop
+
+**Responsable : Oumou — Sécurité | Issue : #5 | Version : 1.0 | Statut : proposition soumise à revue**
+
+## 1. Objectif et périmètre
+
+Collector.shop est une marketplace C2C d'objets de collection. La politique protège les utilisateurs, les annonces, les données, les services et la chaîne de livraison. Elle s'applique au prototype microservices et aux fonctionnalités métier cibles. Elle repose sur la confidentialité, l'intégrité, la disponibilité, la traçabilité, le moindre privilège et la défense en profondeur.
+
+**État de référence :** revue documentaire et statique de la branche `main` (commit `111e511cde166e38e1a6c098f7aca8c40a59d695`, 02/12/2026). Un contrôle observé dans le code n'est pas une preuve de réussite à l'exécution. Les contrôles cibles sont à vérifier ou à implémenter.
+
+## 2. Axes de sécurité
+
+| Axe | Exigence | Preuve attendue |
+|---|---|---|
+| Confidentialité | TLS hors environnement local, accès restreints, chiffrement des données sensibles | Configuration TLS, revue des accès |
+| Intégrité | Validation des entrées, requêtes paramétrées, autorisations côté serveur | Tests API négatifs |
+| Disponibilité | Healthchecks, alertes, sauvegardes testées, limitation de débit | Tests de panne et restauration |
+| Identités | Keycloak, MFA administrateur, RBAC, gestion des sessions | Tests USER/ADMIN, revue du realm |
+| Traçabilité | Journaux corrélés, sans secrets ni données bancaires | Extrait de logs expurgé |
+| Conformité | Minimisation, conservation limitée, droits des personnes | Registre des traitements et règles de conservation |
+| DevSecOps | Analyse des dépendances, secrets, code, images et tests dynamiques | Rapports CI et tickets de remédiation |
+
+## 3. Inventaire du parc applicatif
+
+| ID | Actif / technologie | Données ou fonction | Criticité | Référent proposé | État / contrôle cible |
+|---|---|---|---|---|---|
+| A01 | Frontend Web (Vite / Keycloak JS) | Catalogue, session | Élevée | Seydou | Encodage HTML observé ; CSP et TLS à vérifier |
+| A02 | API Gateway (Node/Express) | Routage, jetons | Critique | Seydou | CORS configuré, transfert du JWT et ID de corrélation ; limitation débit et délais cibles |
+| A03 | Keycloak, realm collector | Comptes, rôles | Critique | Oumou / Nouhaila | USER/ADMIN, PKCE S256 ; mode développement, MFA cible |
+| A04 | Catalog Service | Projection publique du catalogue | Élevée | Seydou | Base dédiée ; validation des événements et disponibilité |
+| A05 | Listing Service | Annonces, identité vendeur | Critique | Seydou | JWT/JWKS, requêtes paramétrées et rôle ADMIN observés ; audience JWT à renforcer |
+| A06 | Notification Service | Notifications de démonstration | Élevée | Seydou | Consommateur RabbitMQ ; limiter données et logs |
+| A07 | Catalog DB, PostgreSQL 16 Alpine | Catalogue | Élevée | Nouhaila | Comptes dédiés, sauvegardes, ports privés cibles |
+| A08 | Listing DB, PostgreSQL 16 Alpine | Annonces | Critique | Nouhaila | Base séparée ; sauvegardes et accès restreints |
+| A09 | RabbitMQ 4 management Alpine | Événements listing.created | Critique | Nouhaila | ACL par service, TLS, limitation de l'administration |
+| A10 | Redis 7 Alpine | Cache catalogue | Élevée | Nouhaila | Connexion interne ; ACL, TTL et isolation à valider |
+| A11 | Docker Compose | Exécution locale, volumes | Critique | Nouhaila | Healthchecks présents ; durcissement et scan images |
+| A12 | GitLab / GitLab Runner | Code, builds, secrets CI | Critique | Nouhaila | npm audit présent ; isolation Runner, protection des branches |
+| A13 | Kubernetes / Kind | Orchestration cible | Critique | Yvan / Nouhaila | À démontrer ; RBAC, NetworkPolicy si CNI compatible, pods non privilégiés |
+| A14 | Monolithe historique apps/api | Code et dépendances historiques | Modérée | Seydou | Inventorier et scanner tant qu'il reste au dépôt |
+| A15 | Paiement, chat, modération, fraude | Transactions et échanges privés | Critique | Roger / Seydou | Fonctionnalités cibles, non démontrées dans le prototype actuel |
+
+Les tags d'images ci-dessus proviennent de `compose.yaml` ; versions exactes des dépendances à relever depuis les lockfiles, digest des images et SBOM. Ajouter pour chaque actif : environnement, version/digest, propriétaire, exposition, dépendances, données, date de revue et statut. Mise à jour à chaque MR modifiant l'architecture et revue mensuelle proposée.
+
+## 4. Architecture et frontières de confiance
+
+Schéma de l'existant enrichi de protections cibles (TLS, ACL et supervision ne sont pas déclarés déployés).
+
+```mermaid
+flowchart TD
+    U["Utilisateur"] -->|"HTTPS cible"| W["Frontend Web"]
+    W -->|"OIDC / PKCE"| K["Keycloak - USER / ADMIN"]
+    W -->|"Bearer JWT"| G["API Gateway - filtrage cible"]
+    subgraph S["Réseau applicatif privé cible"]
+      G --> C["Catalog Service"]
+      G --> L["Listing Service"]
+      L -->|"JWKS / JWT"| K
+      C --> CD[("Catalog DB")]
+      C --> RD[("Redis cache")]
+      L --> LD[("Listing DB")]
+      L -->|"listing.created"| R["RabbitMQ - ACL / TLS cibles"]
+      R --> C
+      R --> N["Notification Service"]
+    end
+    G -. "Logs et métriques" .-> M["Supervision cible"]
+    L -.-> M
+    C -.-> M
+    N -.-> M
+    K -.-> M
+    R -.-> M
+    RD -.-> M
+```
+
+Le Gateway transmet le jeton ; la vérification effective du JWT pour les opérations privées se trouve dans Listing Service. Ne pas considérer le Gateway comme un mécanisme d'autorisation suffisant. Les bases restent séparées (database per service). Les ports de démonstration ne doivent pas être exposés publiquement.
+
+## 5. Sécurité applicative et infrastructure
+
+- **Identités :** vérifier signature, émetteur, expiration et audience du jeton ; l'audience n'est pas explicitement contrôlée dans `services/listing-service/src/auth.js`. Configurer une audience dédiée et tester les jetons d'autres clients. MFA obligatoire pour administrateurs en cible. Désactiver les direct grants hors démonstration, limiter les redirections, les tentatives de connexion et la durée des sessions.
+- **API :** garder le catalogue public, authentifier la création d'annonce et contrôler ADMIN côté serveur. Les mises à jour/suppressions futures doivent vérifier le propriétaire par identifiant stable (`sub`) ; ne pas accepter le vendeur fourni par le client. Valider taille, types, prix en centimes et bornes ; conserver requêtes paramétrées, encodage des sorties, CSP et limitation de débit. CORS n'est pas une autorisation.
+- **Messages :** isoler RabbitMQ, utiliser comptes/ACL distincts, vérifier le schéma des événements, prévoir identifiant d'événement, traitement idempotent et reprise après échec (outbox à étudier). Limiter l'exposition des données dans les notifications et le cache.
+- **Infrastructure :** remplacer les identifiants de démonstration par des secrets distincts par environnement ; Keycloak en mode production avec TLS, pas `start-dev`. Restreindre les ports DB et administration, isoler les runners et Docker-in-Docker ; pas de privilèges inutiles, images versionnées, volumes sauvegardés. Les secrets ne doivent jamais être publiés dans Git, logs ou artefacts.
+
+## 6. Enjeux métier
+
+| Domaine | Exigence de sécurité | Critère d'acceptation cible |
+|---|---|---|
+| Comptes | Catalogue public ; achat/vente authentifiés ; MFA ADMIN, rôles et sessions | Visiteur refusé sur API privée (401), USER refusé sur ADMIN (403), révocation contrôlée |
+| Paiements | Prestataire agréé adapté à la marketplace, paiement via la plateforme uniquement ; aucune carte stockée ; montant, commission de 5 %, devise, commande et statut calculés/vérifiés serveur ; notifications signées et idempotentes ; exigences PCI DSS applicables | Paiement altéré ou webhook invalide refusé ; double notification sans double débit |
+| Données personnelles | Finalité, base légale, minimisation, durée de conservation, droits et accès limités ; données de test fictives | Registre, demandes d'accès/effacement testées, journaux expurgés |
+| Chat | Participants autorisés, TLS, anti-spam, blocage/signalement ; limitation du partage de coordonnées personnelles (email/téléphone) sans exposer les conversations aux non-autorisés | Un tiers ne lit pas le chat ; message contenant des coordonnées signalé selon règle validée |
+| Modération | Contrôle d'annonce avant publication (cadrage PO) ; rôle dédié, historique des décisions, procédure de recours | Une annonce en attente n'est pas visible publiquement ; seuls les modérateurs agissent |
+| Fraude | Historiser variations de prix, événements vers back-office fraude ; détecter duplications, transactions anormales et contrefaçons ; décision humaine et confidentialité | Cas de test sur changement de prix suspect ; alerte analysée, pas de sanction automatique irréversible |
+
+Le prototype publie actuellement les annonces après création via l'événement ; le contrôle préalable à la publication est un écart métier à traiter, pas une fonctionnalité déjà sécurisée. Paiement, chat, fraude et modération complète restent des exigences cibles.
+
+## 7. Supervision des applications et infrastructures
+
+Les healthchecks Docker et endpoints `/health` existants sont une première base. Le Gateway agrège Catalog et Listing ; compléter la visibilité sur Notification, RabbitMQ, Redis et Keycloak. Solution cible : Prometheus (métriques), Grafana (tableaux de bord), Loki + collecteur (journaux), Alertmanager (alertes).
+
+| Source | Indicateur | Seuil initial proposé | Réponse |
+|---|---|---|---|
+| Keycloak | Échecs de connexion | 5 par compte en 5 min | Vérifier le contexte, limiter les tentatives |
+| Gateway | HTTP 5xx, 401/403/429 | 5xx >5 % sur 5 min ; hausse anormale des autres | Examiner dépendances et abus |
+| Services | Disponibilité, p95 | 1 min indisponible ; p95 >1,5 s sur 5 min (aligné avec objectif de test) | Diagnostic, rétablissement |
+| RabbitMQ | Messages en attente, consommateur absent | Hausse persistante 5 min | Vérifier consommateurs et capacité |
+| Redis | Disponibilité, erreurs, cache hit rate | Erreurs persistantes 5 min | Vérifier cache, dégradation contrôlée |
+| PostgreSQL | Connexions, disque | Disque >85 % | Capacité, sauvegardes |
+| Docker / Kind | CPU, mémoire, redémarrages | CPU >90 % / mémoire >85 % sur 5 min | Examiner charge et ressources |
+| GitLab | Scan obligatoire en échec | Immédiat | Ticket et blocage de livraison |
+
+Les seuils sont des hypothèses à calibrer. Propager un ID de corrélation fiable, journaliser horodatage, service, action, résultat et identifiant pseudonymisé si nécessaire. Restreindre l'accès, définir la durée de conservation, ne jamais journaliser jetons, mots de passe, données bancaires ou contenu privé inutile.
+
+```mermaid
+flowchart LR
+    A["Applications et infrastructure"] --> P["Prometheus"]
+    B["Logs / événements Keycloak"] --> C["Collecteur de logs"]
+    C --> L["Loki"]
+    P --> G["Grafana"]
+    L --> G
+    P --> AM["Alertmanager"]
+    G --> E["Équipe Sécurité / DevOps"]
+    AM --> E
+    E --> I["Ticket incident / remédiation"]
+```
+
+## 8. Gestion des incidents
+
+| Phase | Action | Responsable proposé |
+|---|---|---|
+| Détection | Alerte, signalement, ouvrir ticket interne | Oumou |
+| Qualification | Sévérité, périmètre, données touchées, horodatage | Oumou / Yvan |
+| Confinement | Isoler, révoquer sessions/secrets, préserver preuves | Nouhaila / Oumou |
+| Éradication | Corriger cause, reconstruire artefacts sûrs | Seydou / Nouhaila |
+| Rétablissement | Restaurer, rejouer tests et vérifier intégrité | Nouhaila / Seydou |
+| Retour d'expérience | Chronologie, cause, actions et registre de risques | Oumou / équipe |
+
+```mermaid
+flowchart TD
+    D["Détection"] --> Q["Qualification"]
+    Q --> X{"Incident confirmé ?"}
+    X -->|Non| F["Documenter et clôturer"]
+    X -->|Oui| C["Confinement et preuves"]
+    C --> E["Éradication / correction"]
+    E --> R["Rétablissement vérifié"]
+    R --> A["Retour d'expérience"]
+    A --> M["Mettre à jour risques et contrôles"]
+```
+
+Priorités proposées : P1 critique (immédiat), P2 élevé (4 h), P3 modéré (24 h), P4 faible (72 h), délais de prise en charge à valider. En P1, informer l'équipe et le PO ; ne pas publier de détails sensibles sur le dépôt public. En cas de violation de données personnelles, informer le responsable de traitement, évaluer le risque et, si notification obligatoire, notifier l'autorité compétente dans les 72 h après prise de connaissance dans la mesure du possible ; informer les personnes si risque élevé et conditions applicables. Conserver un registre de toutes les violations.
+
+**Exemple :** compte compromis → suspendre le compte, révoquer sessions/jetons, préserver logs, analyser annonces et opérations, réinitialiser accès, vérifier puis rétablir. Renseigner un ticket avec ID, dates, source, actifs, gravité, preuves, actions, responsable et clôture.
+
+## 9. Amélioration continue et gouvernance
+
+```mermaid
+flowchart LR
+    P["PLAN : risques et exigences"] --> D["DO : contrôles et tests"]
+    D --> C["CHECK : rapports et alertes"]
+    C --> A["ACT : corrections et REX"]
+    A --> P
+```
+
+| Indicateur | Objectif proposé | Cadence |
+|---|---|---|
+| Vulnérabilités critiques non traitées | 0 à la livraison | Chaque pipeline |
+| Secrets réels exposés non révoqués | 0 | Chaque MR |
+| Couverture des scans obligatoires | 100 % des pipelines concernés | Chaque sprint |
+| Actifs renseignés / inventoriés | 100 % | Mensuel et changement |
+| Temps de détection / correction | Mesurer puis réduire | Après incident / sprint |
+| Tests de restauration | Réussite selon plan validé | Avant livraison, puis périodique |
+
+Oumou pilote exigences, registre et analyse des résultats ; Nouhaila intègre CI, infrastructure et monitoring ; Seydou corrige et teste ; Yvan valide les frontières de confiance ; Roger arbitre risques métier et communication. Toute exception est motivée, approuvée, limitée dans le temps, compensée et réexaminée. L'équipe valide les cotations et seuils ; aucune exception ne permet de conserver un secret réellement compromis.
+
+## 10. Documents et références
+
+- [Matrice des risques](matrice-risques.md)
+- [Contrôles DevSecOps GitLab](controles-devsecops.md)
+- [Architecture microservices](../03-architecture/architecture-technique-microservices.md)
+- [Cadrage fonctionnel](../01-product-owner/cadrage-collector-shop.md)
+- [Pipeline cible DevOps](../04-devops/pipeline-cible.md)
+- Référentiels de travail : [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [CNIL](https://www.cnil.fr/), [ANSSI](https://cyber.gouv.fr/), [GitLab Docs](https://docs.gitlab.com/).
+
+**Validation :** les dispositions sont proposées ; les tests et la revue commune avec DevOps restent nécessaires avant mise en production.
