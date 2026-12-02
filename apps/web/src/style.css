@@ -424,7 +424,7 @@ img {
 
 .eyebrow {
   margin-bottom: 0.7rem;
-  color: var(--accent);
+  color: var(--accent-dark);
   font-size: 0.7rem;
   font-weight: 900;
   letter-spacing: 0.16em;
