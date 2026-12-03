@@ -2,7 +2,7 @@
 
 ## Objectif
 
-Jenkins est la seconde solution CI/CD de démonstration de Collector.shop. Le scénario reste comparable à GitLab CI/CD : récupération du code, installation, qualité, tests, audit de dépendances, build, construction des images Docker et recette distribuée.
+Jenkins est la seconde solution CI/CD de démonstration de Collector.shop. Le scénario reste comparable à GitHub Actions : récupération du code, installation, qualité, tests, audit de dépendances, build, construction des images Docker et recette distribuée.
 
 L'instance est volontairement **locale et pédagogique**. Elle ne doit pas être considérée comme une configuration Jenkins de production.
 
@@ -68,7 +68,7 @@ collector-shop
 Le job pointe vers :
 
 ```text
-https://gitlab.com/BALLOPROTEL/Projet_collaB26.git
+https://github.com/BALLOPROTEL/Projet_collaB26.git
 branche : main
 script : Jenkinsfile
 ```
@@ -137,11 +137,11 @@ Le build Jenkins doit devenir rouge.
 
 Cette démonstration permet d'expliquer qu'un pipeline CI ne se contente pas d'exécuter des commandes : un contrôle bloquant empêche la livraison d'être considérée comme valide.
 
-## 6. Comparaison avec GitLab CI/CD
+## 6. Comparaison avec GitHub Actions
 
 Les deux outils couvrent le même noyau :
 
-| Étape | GitLab CI/CD | Jenkins |
+| Étape | GitHub Actions | Jenkins |
 |---|---|---|
 | Checkout | Oui | Oui |
 | Installation npm | Oui | Oui |
@@ -154,7 +154,7 @@ Les deux outils couvrent le même noyau :
 | Échec volontaire | Oui | Oui |
 | E2E Playwright | Oui | Pas dans la démo Jenkins actuelle |
 
-GitLab CI/CD reste le pipeline principal du projet. Jenkins sert de seconde implémentation comparative auto-hébergée.
+GitHub Actions reste le pipeline principal du projet. Jenkins sert de seconde implémentation comparative auto-hébergée.
 
 ## 7. Particularité Docker de la démo
 
@@ -192,6 +192,6 @@ Captures recommandées :
 - vue des stages d'un pipeline vert ;
 - console avec `RECETTE MICROSERVICES: PASS` ;
 - pipeline volontairement rouge avec `DEMO_FAILURE=true` ;
-- comparaison GitLab CI/CD / Jenkins.
+- comparaison GitHub Actions / Jenkins.
 
 Ces captures seront utilisées plus tard dans le support final de soutenance.

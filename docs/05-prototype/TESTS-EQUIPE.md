@@ -86,7 +86,7 @@ Node.js doit être en version 20 ou supérieure.
 ### Première installation
 
 ```bash
-git clone https://gitlab.com/BALLOPROTEL/Projet_collaB26.git
+git clone https://github.com/BALLOPROTEL/Projet_collaB26.git
 cd Projet_collaB26
 npm install
 ```
@@ -494,14 +494,14 @@ Valider :
 - healthchecks ;
 - images des microservices ;
 - RabbitMQ ;
-- GitLab CI/CD ;
+- GitHub Actions ;
 - préparation Jenkins ;
 - préparation Kubernetes / Kind.
 
-Le job GitLab CI/CD à observer est :
+Le job GitHub Actions à observer est :
 
 ```text
-Distributed microservices smoke test
+Microservices, Redis & Playwright
 ```
 
 ### Yvan — Architecte
@@ -664,7 +664,7 @@ La seconde commande supprime aussi les bases et les données RabbitMQ locales du
 
 Après validation collective de cette recette :
 
-1. finaliser les derniers contrôles sécurité dans GitLab CI/CD (#11 / #5) ;
+1. finaliser les derniers contrôles sécurité dans GitHub Actions (#8 / #5) ;
 2. réaliser la démonstration Jenkins (#12) ;
 3. exécuter et conserver les résultats E2E / performance (#13) ;
 4. déployer l'architecture microservices sur Kubernetes / Kind (#14) ;

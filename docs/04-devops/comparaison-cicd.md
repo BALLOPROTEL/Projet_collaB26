@@ -1,4 +1,4 @@
-# Comparaison CI/CD — GitLab CI/CD vs Jenkins
+# Comparaison CI/CD — GitHub Actions vs Jenkins
 
 **Responsable :** Nouhaila — DevOps  
 **Branche :** `feat/nouhaila-devops`
@@ -9,39 +9,39 @@ Les consignes CESI demandent de sélectionner et comparer deux solutions CI/CD, 
 
 Pour Collector.shop, l'équipe retient :
 
-- **GitLab CI/CD**
+- **GitHub Actions**
 - **Jenkins**
 
-Ce choix permet de comparer une solution CI/CD fortement intégrée à GitLab avec une solution d'automatisation auto-hébergeable et très personnalisable.
+Ce choix permet de comparer une solution CI/CD fortement intégrée à GitHub avec une solution d'automatisation auto-hébergeable et très personnalisable.
 
 ## Critères de comparaison
 
-| Critère | GitLab CI/CD | Jenkins |
+| Critère | GitHub Actions | Jenkins |
 |---|---|---|
-| Intégration avec le dépôt | Native avec GitLab | Nécessite configuration et connexion au dépôt |
+| Intégration avec le dépôt | Native avec GitHub | Nécessite configuration et connexion au dépôt |
 | Mise en route | Rapide via un fichier workflow YAML | Plus lourde : serveur, plugins, credentials et pipeline |
 | Administration | Faible pour un projet simple | Plus importante |
-| Flexibilité | Très bonne pour les workflows GitLab | Très forte et extensible |
-| Hébergement | Exécutants GitLab ou runners auto-hébergés | Généralement auto-hébergé |
+| Flexibilité | Très bonne pour les workflows GitHub | Très forte et extensible |
+| Hébergement | Runners hébergés par GitHub ou auto-hébergés | Généralement auto-hébergé |
 | Maintenance | Faible côté plateforme | L'équipe doit maintenir le serveur et les plugins |
-| Sécurité des secrets | Secrets GitLab et permissions du workflow | Credentials Jenkins et configuration serveur |
+| Sécurité des secrets | Secrets GitHub et permissions du workflow | Credentials Jenkins et configuration serveur |
 | Reproductibilité | Workflow versionné dans le dépôt | Jenkinsfile versionnable, mais l'instance Jenkins reste à administrer |
 | Démonstration pédagogique | Très simple à montrer directement depuis le dépôt | Intéressante pour montrer un outil CI historique et auto-administré |
-| Limites principales | Dépendance à GitLab et quotas/contraintes du service | Charge d'exploitation et risque de mauvaise configuration |
+| Limites principales | Dépendance à GitHub et quotas/contraintes du service | Charge d'exploitation et risque de mauvaise configuration |
 
 ## Forces et limites
 
-### GitLab CI/CD
+### GitHub Actions
 
 **Forces**
-- déclenchement naturel sur push et merge request ;
-- workflow stocké avec le code ;
-- intégration simple avec les contrôles de Merge Request ;
+- déclenchement naturel sur push et pull request ;
+- workflow stocké avec le code dans `.github/workflows/` ;
+- intégration simple avec les contrôles de Pull Request ;
 - gestion des secrets centralisée ;
 - peu d'infrastructure à maintenir pour la démonstration.
 
 **Limites**
-- dépendance à la plateforme GitLab ;
+- dépendance à la plateforme GitHub ;
 - certaines capacités dépendent des limites d'exécution et de l'offre utilisée ;
 - des workflows mal configurés peuvent accorder trop de permissions.
 
@@ -61,7 +61,7 @@ Ce choix permet de comparer une solution CI/CD fortement intégrée à GitLab av
 
 ## Choix de référence pour Collector.shop
 
-Pour le prototype, **GitLab CI/CD est retenu comme pipeline principal**, car le dépôt est déjà hébergé sur GitLab et l'équipe pourra montrer simplement les contrôles déclenchés à chaque Merge Request.
+Pour le prototype, **GitHub Actions est retenu comme pipeline principal**, après migration du dépôt public depuis GitLab, pour éviter son quota de calcul et l'équipe pourra montrer simplement les contrôles déclenchés à chaque Pull Request.
 
 **Jenkins sera utilisé comme seconde solution de démonstration comparative**, avec le même scénario de pipeline afin que la comparaison soit équitable.
 

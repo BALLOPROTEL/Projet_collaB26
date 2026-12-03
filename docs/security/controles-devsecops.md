@@ -1,5 +1,7 @@
 # Contrôles de sécurité DevSecOps — GitLab CI/CD
 
+> **Note de migration — 03/12/2026.** La revue du 02/12 est conservée comme preuve historique. Le pipeline principal est désormais [GitHub Actions](../../.github/workflows/ci.yml). L'exemple GitLab ci-dessous reste une proposition historique, à adapter et valider sur GitHub dans l'issue de sécurité [#22](https://github.com/BALLOPROTEL/Projet_collaB26/issues/22). Aucune activation des scans supplémentaires n'est présumée.
+
 **Projet : Collector.shop | Responsable Sécurité : Oumou | DevOps : Nouhaila | Issue #5 | Version 1.0**
 
 ## 1. Objectif et état réel
