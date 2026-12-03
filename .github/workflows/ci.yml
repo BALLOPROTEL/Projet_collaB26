@@ -32,13 +32,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in README.md .gitlab-ci.yml .github/workflows/ci.yml Jenkinsfile compose.yaml compose.jenkins.yaml infra/jenkins/Dockerfile infra/jenkins/jenkins.yaml infra/keycloak/collector-realm.json scripts/test-microservices.sh scripts/test-performance.mjs tests/e2e/collector.spec.js docs/04-devops/demo-gitlab-ci.md docs/04-devops/demo-kind.md infra/k8s/kustomization.yaml scripts/kind-up.sh scripts/kind-smoke.sh scripts/kind-down.sh; do
+          for file in README.md .gitlab-ci.yml .github/workflows/ci.yml Jenkinsfile compose.yaml compose.jenkins.yaml compose.sonarqube.yaml sonar-project.properties infra/jenkins/Dockerfile infra/jenkins/jenkins.yaml infra/keycloak/collector-realm.json scripts/test-microservices.sh scripts/test-performance.mjs tests/e2e/collector.spec.js docs/04-devops/demo-github-actions.md docs/04-devops/demo-gitlab-ci.md docs/04-devops/demo-kind.md infra/k8s/kustomization.yaml scripts/kind-up.sh scripts/kind-smoke.sh scripts/kind-down.sh; do
             test -f "$file"
           done
           jq empty infra/keycloak/collector-realm.json
           grep -Fq 'https://github.com/BALLOPROTEL/Projet_collaB26.git' infra/jenkins/jenkins.yaml
           docker compose config -q
           docker compose -f compose.jenkins.yaml config -q
+          SONAR_DB_PASSWORD=ci-placeholder-not-a-secret docker compose -f compose.sonarqube.yaml config -q
           kubectl kustomize infra/k8s > /tmp/collector-k8s.yaml
           test -s /tmp/collector-k8s.yaml
 

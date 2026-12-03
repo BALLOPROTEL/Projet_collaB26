@@ -12,7 +12,7 @@ Les trois têtes sont identiques avant migration. Aucun tag ni milestone dans Gi
 
 ## Issues
 
-25 issues (11 ouvertes, 14 fermées), 2 commentaires utilisateurs publics. Titres, descriptions, états et liens originaux vérifiés. Les événements système, dates natives et identités natives ne peuvent pas être recréés à l'identique. Les références historiques dans les descriptions renvoient à GitLab. Les identifiants GitHub des collaborateurs doivent être confirmés avant réaffectation.
+25 issues (11 ouvertes, 14 fermées), 3 commentaires utilisateurs publics. Titres, descriptions, états et liens originaux vérifiés. Les événements système, dates natives et identités natives ne peuvent pas être recréés à l'identique. Les références historiques dans les descriptions renvoient à GitLab. Les identifiants GitHub des collaborateurs doivent être confirmés avant réaffectation.
 
 | GitLab | GitHub |
 | --- | --- |
@@ -44,7 +44,7 @@ Les trois têtes sont identiques avant migration. Aucun tag ni milestone dans Gi
 
 ## Historique des Merge Requests
 
-31 MR (30 fusionnées, 1 fermée, aucune ouverte). Les commits importés conservent leur identité Git. Ce registre est une trace historique, et non une recréation de fausses PR ou d'approbations. Les discussions, diffs et revues originaux restent consultables sur GitLab.
+32 MR (31 fusionnées, 1 fermée, aucune ouverte). Les commits importés conservent leur identité Git. Ce registre est une trace historique, et non une recréation de fausses PR ou d'approbations. Les discussions, diffs et revues originaux restent consultables sur GitLab.
 
 | MR GitLab | Titre | État | Auteur GitLab | Création UTC | Branches | SHA source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -80,9 +80,20 @@ Les trois têtes sont identiques avant migration. Aucun tag ni milestone dans Gi
 | [!51](https://gitlab.com/BALLOPROTEL/Projet_collaB26/-/merge_requests/51) | feat(ux): rendre les espaces USER et ADMIN réellement produits | closed | BALLOPROTEL | 2026-12-02 | `feat/30-5-user-admin` → `main` | `d7ba7a5a34c2eb2354a9efa00e406b3f2b737d3c` |
 | [!52](https://gitlab.com/BALLOPROTEL/Projet_collaB26/-/merge_requests/52) | feat(ux): finaliser l’expérience Collector.shop et la recette #30 | merged | BALLOPROTEL | 2026-12-02 | `feat/30-final-quality-recipe` → `main` | `46be9eda5c44244edcb7c8e8f68621d0955119ef` |
 
+| [!53](https://gitlab.com/BALLOPROTEL/Projet_collaB26/-/merge_requests/53) | feat: intégration de SonarQube | merged | yvan_pkn | 2026-12-03 | `feat/yvan-architecture` → `main` | `291c119ae2d8155a79219bfee9aafa54f909cd62` |
+
+## Synchronisation après import
+
+- GitLab main : `0e7ab0cb9d3936a8f1ca1f50631d4a072c99e493` (fusion !53).
+- GitHub PR [#26](https://github.com/BALLOPROTEL/Projet_collaB26/pull/26) : migration CI et documentation fusionnée, commit `3ebb5f6ec94d9fe144c5750f78a257b3ca049033`, CI PR et main vertes.
+- GitHub PR [#27](https://github.com/BALLOPROTEL/Projet_collaB26/pull/27) : intégration des commits originaux de Yvan par merge, commit `e288297724f28cfed5ad1b83adbb7d5b4f4e3315`. Le commit de fusion GitLab n'a pas été recréé à l'identique ; les commits de la branche et les deux fichiers sont conservés.
+- Le troisième commentaire, sur Jenkins, est migré avec lien vers la pièce jointe GitLab (fichier non recopié).
+- SonarQube local n'est pas SonarCloud ; l'issue GitHub #25 reste ouverte.
+
 ## Basculement
 
 - Vérifier les workflows GitHub Actions et les résultats sur le SHA de la PR.
-- Rétablir les accès et affectations de l'équipe, labels, Kanban et protections.
+- Rétablir labels, Kanban et protections avant d'ouvrir les accès.
+- Invitations et affectations de l'équipe en toute dernière étape.
 - Reconfigurer les intégrations et secrets éventuels sans les copier dans Git.
 - Conserver le dépôt GitLab et son historique tant que la recette n'est pas terminée.
