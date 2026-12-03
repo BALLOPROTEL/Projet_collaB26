@@ -29,7 +29,7 @@ jobs:
                 remote {
                   url('https://gitlab.com/BALLOPROTEL/Projet_collaB26.git')
                 }
-                branch('*/main')
+                branch('*/12-4c-nouhaila-implementer-la-demonstration-jenkins')
               }
             }
             scriptPath('Jenkinsfile')
