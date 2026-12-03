@@ -1,0 +1,122 @@
+name: Collector.shop Jenkins recipe
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/jenkins-recipe.yml'
+      - 'Jenkinsfile'
+      - 'infra/jenkins/**'
+      - 'compose.jenkins.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collector-jenkins-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jenkins-recipe:
+    name: Jenkins nominal & intentional failure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Configure isolated Jenkins for exact tested SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          echo "JENKINS_TEST_SHA=$sha" >> "$GITHUB_ENV"
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "JENKINS_ADMIN_ID=ci-admin" >> "$GITHUB_ENV"
+          echo "JENKINS_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+          # Change only this ephemeral checkout. The committed SCM remains main.
+          python3 - "$sha" <<'PY'
+          import pathlib, sys
+          path = pathlib.Path("infra/jenkins/jenkins.yaml")
+          text = path.read_text()
+          old = "branch('*/main')"
+          assert text.count(old) == 1
+          path.write_text(text.replace(old, "branch('" + sys.argv[1] + "')"))
+          PY
+      - name: Start Jenkins
+        run: docker compose -f compose.jenkins.yaml up -d --build
+      - name: Run and verify Jenkins pipelines
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=http://localhost:8083
+          cookie="$(mktemp)"
+          trap 'rm -f "$cookie"' EXIT
+          auth=(-u "$JENKINS_ADMIN_ID:$JENKINS_ADMIN_PASSWORD" -b "$cookie" -c "$cookie")
+          ready=false
+          for i in $(seq 1 90); do
+            if curl -fsS "${auth[@]}" "$base/job/collector-shop/api/json" >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 5
+          done
+          test "$ready" = true
+          crumb="$(curl -fsS "${auth[@]}" "$base/crumbIssuer/api/json" | jq -er '.crumbRequestField + ": " + .crumb')"
+          mkdir -p jenkins-evidence
+          run_build() {
+            local flag="$1" expected="$2" headers queue id result log
+            headers="$(mktemp)"
+            curl -fsS "${auth[@]}" -H "$crumb" -X POST -D "$headers" -o /dev/null \
+              "$base/job/collector-shop/buildWithParameters?DEMO_FAILURE=$flag"
+            queue="$(awk 'tolower($1)=="location:" {print $2}' "$headers" | tr -d '\r' | grep -oE '/queue/item/[0-9]+/' | tail -1)"
+            rm -f "$headers"
+            test -n "$queue"
+            id=""
+            for i in $(seq 1 90); do
+              id="$(curl -fsS "${auth[@]}" "$base${queue}api/json" | jq -r '.executable.number // empty')"
+              if test -n "$id"; then break; fi
+              sleep 2
+            done
+            [[ "$id" =~ ^[0-9]+$ ]]
+            result=""
+            for i in $(seq 1 150); do
+              result="$(curl -fsS "${auth[@]}" "$base/job/collector-shop/$id/api/json" | jq -r '.result // empty')"
+              if test -n "$result"; then break; fi
+              sleep 5
+            done
+            log="$(mktemp)"
+            curl -fsS "${auth[@]}" "$base/job/collector-shop/$id/consoleText" > "$log"
+            grep -F "$JENKINS_TEST_SHA" "$log" >/dev/null
+            printf 'SHA=%s BUILD=%s DEMO_FAILURE=%s RESULT=%s EXPECTED=%s\n' \
+              "$JENKINS_TEST_SHA" "$id" "$flag" "$result" "$expected" | tee -a jenkins-evidence/results.txt
+            if test "$result" != "$expected"; then
+              echo "Jenkins result differs from expectation. Build $id." >&2
+              rm -f "$log"
+              return 1
+            fi
+            grep -F 'RECETTE MICROSERVICES: PASS' "$log" | tee -a jenkins-evidence/results.txt
+            if test "$flag" = true; then
+              grep -F 'npm run ci:demo-failure' "$log" >/dev/null
+              echo 'Intentional failure stage reached' | tee -a jenkins-evidence/results.txt
+            fi
+            rm -f "$log"
+          }
+          run_build false SUCCESS
+          run_build true FAILURE
+      - name: Upload sanitized evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jenkins-recipe-evidence
+          path: jenkins-evidence/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop isolated Jenkins and application
+        if: always()
+        run: |
+          docker compose -p collector-jenkins-app down --remove-orphans -v
+          docker compose -f compose.jenkins.yaml down -v --remove-orphans
