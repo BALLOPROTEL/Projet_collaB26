@@ -27,7 +27,7 @@ Ce prototype sert de support aux démonstrations du projet collaboratif. Il ne c
 ## 1. Récupérer le projet
 
 ```bash
-git clone https://gitlab.com/BALLOPROTEL/Projet_collaB26.git
+git clone https://github.com/BALLOPROTEL/Projet_collaB26.git
 cd Projet_collaB26
 git checkout main
 git pull
