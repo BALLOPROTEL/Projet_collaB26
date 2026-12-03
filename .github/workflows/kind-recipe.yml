@@ -1,0 +1,60 @@
+name: Collector.shop Kind recipe
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/kind-recipe.yml'
+      - 'infra/k8s/**'
+      - 'scripts/kind-*.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collector-kind-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kind-recipe:
+    name: Kubernetes Kind deployment & smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check runner tools
+        run: |
+          docker version
+          docker compose version
+          kind version
+          kubectl version --client
+          node --version
+      - name: Deploy isolated Kind cluster
+        run: bash scripts/kind-up.sh
+      - name: Run existing distributed and Redis recipe
+        run: bash scripts/kind-smoke.sh
+      - name: Collect diagnostic evidence
+        if: always()
+        run: |
+          mkdir -p kind-diagnostics
+          kind version > kind-diagnostics/versions.txt
+          kubectl version --client >> kind-diagnostics/versions.txt
+          kubectl --context kind-collector get nodes -o wide > kind-diagnostics/nodes.txt 2>&1 || true
+          kubectl --context kind-collector get pods,services,deployments -n collector -o wide > kind-diagnostics/resources.txt 2>&1 || true
+          kubectl --context kind-collector get events -n collector --sort-by=.lastTimestamp > kind-diagnostics/events.txt 2>&1 || true
+      - name: Upload resource evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kind-recipe-evidence
+          path: kind-diagnostics/
+          retention-days: 7
+      - name: Delete isolated demo cluster
+        if: always()
+        run: bash scripts/kind-down.sh
