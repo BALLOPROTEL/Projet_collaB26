@@ -4,13 +4,13 @@
 
 ## Objectif
 
-Définir la chaîne d'intégration et de livraison qui sera utilisée pour le prototype Collector.shop et reproduite autant que possible dans GitLab CI/CD et Jenkins.
+Définir la chaîne d'intégration et de livraison qui sera utilisée pour le prototype Collector.shop et reproduite autant que possible dans GitHub Actions et Jenkins.
 
 ## Schéma cible
 
 ```mermaid
 flowchart LR
-    A[Commit / Merge Request] --> B[Checkout]
+    A[Commit / Pull Request] --> B[Checkout]
     B --> C[Installation dépendances]
     C --> D[Lint / qualité]
     D --> E[Tests unitaires]
@@ -29,7 +29,7 @@ flowchart LR
 - aucun déploiement ne doit être considéré comme valide si les tests obligatoires échouent ;
 - les scans de sécurité sont intégrés avant la livraison ;
 - la branche `main` représente l'état intégré du projet ;
-- les changements passent par Merge Request ;
+- les changements passent par Pull Request ;
 - le pipeline sera enrichi progressivement à mesure que le prototype sera développé.
 
 ## Étapes détaillées
@@ -73,4 +73,4 @@ Le dépôt contient surtout la documentation et les schémas. Le pipeline initia
 Les étapes réelles de dépendances, tests, build, conteneur et déploiement seront activées.
 
 ### Avant la soutenance
-Le même scénario minimal devra être montré avec GitLab CI/CD et Jenkins.
+Le même scénario minimal devra être montré avec GitHub Actions et Jenkins.
