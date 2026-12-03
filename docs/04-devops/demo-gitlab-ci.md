@@ -1,5 +1,7 @@
 # Démonstration GitLab CI/CD — Collector.shop
 
+> **Archive historique — 03/12/2026.** GitHub Actions est désormais le pipeline de référence : voir [la démonstration actuelle](demo-github-actions.md). Ce document conserve la description antérieure, pas des instructions opérationnelles actuelles.
+
 ## Objectif
 
 La démonstration doit montrer deux situations :
