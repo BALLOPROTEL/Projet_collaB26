@@ -31,19 +31,23 @@ Le schéma technique détaillé est dans `docs/03-architecture/architecture-tech
 
 ## État d'avancement
 
-| Étape | Statut |
+| Étape | Statut GitHub |
 |---|---|
-| #1 Product Owner — cadrage fonctionnel | ✅ Terminé |
-| #2 Lead Dev — qualité / DevSecOps | ✅ Terminé |
-| #3 Architecture macroscopique | ✅ Terminé |
-| #10 Prototype monolithique V1 | ✅ Terminé |
-| #19 Migration microservices | ✅ Terminé |
-| #11 GitLab CI/CD | ✅ Terminé |
-| #12 Jenkins | 🟡 Implémenté, validation locale restante |
-| #13 Tests | ✅ Terminé |
-| #14 Kubernetes / Kind | 🟡 Manifests + scripts prêts, validation locale Kind restante |
-| #5 Sécurité | ⏳ À faire |
-| #6 PPT / démos / soutenance | ⏳ À faire |
+| [#1](https://github.com/BALLOPROTEL/Projet_collaB26/issues/1) Cadrage fonctionnel | Terminé |
+| [#2](https://github.com/BALLOPROTEL/Projet_collaB26/issues/2) Qualité / DevSecOps | Terminé |
+| [#3](https://github.com/BALLOPROTEL/Projet_collaB26/issues/3) Architecture macroscopique | Ouvert |
+| [#7](https://github.com/BALLOPROTEL/Projet_collaB26/issues/7) Prototype V1 | Terminé |
+| [#12](https://github.com/BALLOPROTEL/Projet_collaB26/issues/12) Migration microservices | Terminé |
+| [#8](https://github.com/BALLOPROTEL/Projet_collaB26/issues/8) Démonstration GitHub Actions | En validation |
+| [#9](https://github.com/BALLOPROTEL/Projet_collaB26/issues/9) Jenkins | Validation restante |
+| [#10](https://github.com/BALLOPROTEL/Projet_collaB26/issues/10) Tests | Terminé |
+| [#11](https://github.com/BALLOPROTEL/Projet_collaB26/issues/11) Kubernetes / Kind | Terminé selon issue source |
+| [#5](https://github.com/BALLOPROTEL/Projet_collaB26/issues/5) Politique sécurité | Terminé |
+| [#6](https://github.com/BALLOPROTEL/Projet_collaB26/issues/6) PPT / démos / soutenance | Ouvert |
+| [#18](https://github.com/BALLOPROTEL/Projet_collaB26/issues/18) UX/UI | Ouvert |
+| [#25](https://github.com/BALLOPROTEL/Projet_collaB26/issues/25) SonarCloud | Ouvert |
+
+Les statuts suivent les issues migrées ; la recette finale reste distincte. Voir [la correspondance GitLab/GitHub](docs/04-devops/migration-gitlab-github.md).
 
 ## Architecture microservices
 
@@ -70,8 +74,7 @@ Le principe **database per service** est appliqué : Catalog et Listing ne parta
 ```bash
 git checkout main
 git pull --ff-only
-npm install
-docker compose down --remove-orphans -v
+npm ci
 docker compose up -d --build
 docker compose ps
 ```
@@ -89,20 +92,22 @@ Déploiement Kubernetes/Kind : `docs/04-devops/demo-kind.md`.
 ## CI/CD et orchestration
 
 Choix :
-- GitLab CI/CD ;
+- GitHub Actions (pipeline principal) ;
 - Jenkins ;
 - Kubernetes ;
 - Kind pour la démonstration locale.
 
 Pipeline cible :
 
-**Commit / MR → qualité → tests → scans sécurité → build → images → déploiement → smoke tests**
+**Commit / PR → validation → qualité, tests, audit npm et build → intégration Docker, Redis et E2E → performance.**
+
+Le déploiement Kind et Jenkins restent des démonstrations séparées. Voir [la démonstration GitHub Actions](docs/04-devops/demo-github-actions.md).
 
 ## Règles Git
 
 - `main` reste la branche d'intégration.
-- Chaque modification significative passe par une branche et une Merge Request.
-- Une MR doit expliquer le besoin, les choix et les éléments testables.
+- Chaque modification significative passe par une branche et une Pull Request.
+- Une PR doit expliquer le besoin, les choix et les éléments testables.
 - Les tests automatisés doivent être verts avant fusion.
 
 ## Définition de terminé
