@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { decodeListingPhoto } from "../src/photo.js";
+
+const fixture = "UklGRjQAAABXRUJQVlA4ICgAAACwAQCdASoQAAwAAgA2JaACdLoABGaAAP7yIl67xaUa/ztbDEE8AAAA";
+
+test("accepte une image WebP bornée", () => {
+  assert.deepEqual(decodeListingPhoto(fixture), Buffer.from(fixture, "base64"));
+});
+
+test("accepte un WebP étendu avec profil couleur et un WebP sans perte", () => {
+  for (const encoded of ["UklGRpoCAABXRUJQVlA4WAoAAAAgAAAADwAACwAASUNDUEwCAAAAAAJMbGNtcwRAAABtbnRyUkdCIFhZWiAH6gAMAAIAFAADABhhY3NwQVBQTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLWxjbXMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtkZXNjAAABCAAAADZjcHJ0AAABQAAAAEx3dHB0AAABjAAAABRjaGFkAAABoAAAACxyWFlaAAABzAAAABRiWFlaAAAB4AAAABRnWFlaAAAB9AAAABRyVFJDAAACCAAAACBnVFJDAAACCAAAACBiVFJDAAACCAAAACBjaHJtAAACKAAAACRtbHVjAAAAAAAAAAEAAAAMZW5VUwAAABoAAAAcAHMAUgBHAEIAIABiAHUAaQBsAHQALQBpAG4AAG1sdWMAAAAAAAAAAQAAAAxlblVTAAAAMAAAABwATgBvACAAYwBvAHAAeQByAGkAZwBoAHQALAAgAHUAcwBlACAAZgByAGUAZQBsAHlYWVogAAAAAAAA9tYAAQAAAADTLXNmMzIAAAAAAAEMQgAABd7///MlAAAHkwAA/ZD///uh///9ogAAA9wAAMBuWFlaIAAAAAAAAG+gAAA49QAAA5BYWVogAAAAAAAAJJ8AAA+EAAC2w1hZWiAAAAAAAABilwAAt4cAABjZcGFyYQAAAAAAAwAAAAJmZgAA8qcAAA1ZAAAT0AAACltjaHJtAAAAAAADAAAAAKPXAABUewAATM0AAJmaAAAmZgAAD1xWUDggKAAAALABAJ0BKhAADAACADYloAJ0ugAEZoAA/vIiXrvFpRr/O1sMQTwAAAA=", "UklGRh4AAABXRUJQVlA4TBEAAAAvD8ACAAdQmM7VpP+BiOh/AAA="]) {
+    assert.deepEqual(decodeListingPhoto(encoded), Buffer.from(encoded, "base64"));
+  }
+});
+
+test("rejette un conteneur animé ou tronqué", () => {
+  const bytes = Buffer.from("UklGRpoCAABXRUJQVlA4WAoAAAAgAAAADwAACwAASUNDUEwCAAAAAAJMbGNtcwRAAABtbnRyUkdCIFhZWiAH6gAMAAIAFAADABhhY3NwQVBQTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLWxjbXMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtkZXNjAAABCAAAADZjcHJ0AAABQAAAAEx3dHB0AAABjAAAABRjaGFkAAABoAAAACxyWFlaAAABzAAAABRiWFlaAAAB4AAAABRnWFlaAAAB9AAAABRyVFJDAAACCAAAACBnVFJDAAACCAAAACBiVFJDAAACCAAAACBjaHJtAAACKAAAACRtbHVjAAAAAAAAAAEAAAAMZW5VUwAAABoAAAAcAHMAUgBHAEIAIABiAHUAaQBsAHQALQBpAG4AAG1sdWMAAAAAAAAAAQAAAAxlblVTAAAAMAAAABwATgBvACAAYwBvAHAAeQByAGkAZwBoAHQALAAgAHUAcwBlACAAZgByAGUAZQBsAHlYWVogAAAAAAAA9tYAAQAAAADTLXNmMzIAAAAAAAEMQgAABd7///MlAAAHkwAA/ZD///uh///9ogAAA9wAAMBuWFlaIAAAAAAAAG+gAAA49QAAA5BYWVogAAAAAAAAJJ8AAA+EAAC2w1hZWiAAAAAAAABilwAAt4cAABjZcGFyYQAAAAAAAwAAAAJmZgAA8qcAAA1ZAAAT0AAACltjaHJtAAAAAAADAAAAAKPXAABUewAATM0AAJmaAAAmZgAAD1xWUDggKAAAALABAJ0BKhAADAACADYloAJ0ugAEZoAA/vIiXrvFpRr/O1sMQTwAAAA=", "base64");
+  bytes[20] |= 0x02;
+  assert.equal(decodeListingPhoto(bytes.toString("base64")), null);
+  const truncated = Buffer.from(fixture, "base64").subarray(0, -2);
+  assert.equal(decodeListingPhoto(truncated.toString("base64")), null);
+});
+
+test("rejette les entrées absentes, non canoniques, non WebP ou trop volumineuses", () => {
+  assert.equal(decodeListingPhoto(null), null);
+  assert.equal(decodeListingPhoto("not an image"), null);
+  assert.equal(decodeListingPhoto(Buffer.from("<html>").toString("base64")), null);
+  assert.equal(decodeListingPhoto("A".repeat(87384)), null);
+  const bytes = Buffer.from(fixture, "base64");
+  bytes.writeUInt16LE(641, 26);
+  assert.equal(decodeListingPhoto(bytes.toString("base64")), null);
+});

@@ -2,111 +2,115 @@
 
 ## Objectif
 
-Transformer les consignes CESI en un projet concret autour de **Collector.shop**, une application web de vente d’objets de collection entre particuliers.
+Collector.shop est le prototype technique d'une marketplace C2C d'objets de collection. Le projet sert de support aux livrables CESI : architecture, DevSecOps, CI/CD, tests, sécurité, orchestration et démonstrations.
 
-Le livrable final comprend :
-- un support PPT avec les schémas demandés ;
-- une démarche de développement DevSecOps ;
-- une architecture macroscopique de l’application ;
-- une comparaison et une démonstration de **2 solutions CI/CD** ;
-- une comparaison et une démonstration de **2 technologies applicatives** ;
-- une architecture d’environnement managé / orchestrateur ;
-- une stratégie de tests intégrée au CI/CD ;
-- une politique de sécurité ;
-- une présentation de 20 min suivie de 15 min de questions, avec une part importante consacrée aux démonstrations.
+## Architecture actuelle
 
-## Équipe et branches
+Le prototype a d'abord été validé sous forme de backend monolithique V1. Il fonctionne désormais avec une **architecture microservices réelle et validée** :
 
-| Membre | Rôle | Branche |
-|---|---|---|
-| Seydou | Lead Dev | `feat/seydou-lead-dev` |
-| Nouhaila | DevOps | `feat/nouhaila-devops` |
-| Yvan | Architecte | `feat/yvan-architecture` |
-| Oumou | Sécurité | `feat/oumou-security` |
-| Roger | Product Owner | `feat/roger-product-owner` |
+- Frontend Web ;
+- API Gateway ;
+- Catalog Service + base dédiée ;
+- Listing Service + base dédiée ;
+- Notification Service ;
+- RabbitMQ pour les événements ;
+- Redis pour le cache du catalogue et son invalidation événementielle ;
+- Keycloak pour l'identité et les rôles.
 
-## Répartition principale
+Le schéma technique détaillé est dans `docs/03-architecture/architecture-technique-microservices.md`.
 
-### Seydou — Lead Dev
-- coordonner les choix techniques ;
-- formaliser le cycle de développement DevSecOps avec Nouhaila ;
-- définir les standards de qualité logicielle ;
-- piloter l’intégration des contributions ;
-- participer aux démonstrations et à la synthèse finale.
+## Équipe
 
-### Nouhaila — DevOps
-- comparer 2 solutions CI/CD ;
-- réaliser les démonstrations CI/CD ;
-- définir le pipeline : build, tests, scans, déploiement ;
-- préparer l’architecture de l’environnement managé / orchestrateur ;
-- contribuer au monitoring et à l’observabilité.
+| Membre | Rôle |
+|---|---|
+| Seydou | Lead Dev |
+| Nouhaila | DevOps |
+| Yvan | Architecte |
+| Oumou | Sécurité |
+| Roger | Product Owner |
 
-### Yvan — Architecte
-- produire le schéma macroscopique de Collector.shop sans imposer de technologies dans le premier schéma ;
-- identifier les composants et leurs interactions ;
-- vérifier les exigences de performance, fiabilité, maintenabilité, évolutivité et intégration ;
-- cadrer la comparaison des 2 technologies applicatives.
+## État d'avancement
 
-### Oumou — Sécurité
-- définir la politique de sécurité ;
-- intégrer la sécurité au cycle DevSecOps ;
-- prévoir scans, supervision, gestion des risques et gestion des incidents ;
-- traiter les contraintes liées aux comptes, paiements, données personnelles, fraude et modération.
+| Étape | Statut |
+|---|---|
+| #1 Product Owner — cadrage fonctionnel | ✅ Terminé |
+| #2 Lead Dev — qualité / DevSecOps | ✅ Terminé |
+| #3 Architecture macroscopique | ✅ Terminé |
+| #10 Prototype monolithique V1 | ✅ Terminé |
+| #19 Migration microservices | ✅ Terminé |
+| #11 GitLab CI/CD | ✅ Terminé |
+| #12 Jenkins | 🟡 Implémenté, validation locale restante |
+| #13 Tests | ✅ Terminé |
+| #14 Kubernetes / Kind | 🟡 Manifests + scripts prêts, validation locale Kind restante |
+| #5 Sécurité | ⏳ À faire |
+| #6 PPT / démos / soutenance | ⏳ À faire |
 
-### Roger — Product Owner
-- formaliser les besoins fonctionnels et les priorités ;
-- maintenir le périmètre V1 ;
-- définir les profils et parcours : visiteur, acheteur, vendeur, administrateur ;
-- préparer les critères d’acceptation et la cohérence fonctionnelle des démonstrations ;
-- contribuer au PPT et au retour d’expérience.
+## Architecture microservices
 
-## Backlog du projet
+```text
+Frontend
+   |
+API Gateway
+   |----------------------|
+Catalog Service       Listing Service
+   |       |              |
+Catalog DB  Redis      Listing DB
+                          |
+                       RabbitMQ
+                      /        \
+          Catalog Service     Notification Service
 
-1. Organisation du groupe et cadrage Collector.shop.
-2. Exigences fonctionnelles et non fonctionnelles.
-3. Attributs de qualité logicielle et justification.
-4. Cycle DevSecOps et interactions entre les métiers.
-5. Architecture macroscopique de Collector.shop.
-6. Comparaison + démonstration de 2 solutions CI/CD.
-7. Comparaison + démonstration de 2 technologies applicatives.
-8. Architecture de l’environnement managé / orchestrateur.
-9. Stratégie de tests et intégration dans le pipeline.
-10. Politique de sécurité, scans, supervision, risques et incidents.
-11. Finalisation des démonstrations.
-12. PPT, répétition de la soutenance et retour d’expérience.
+Keycloak -> authentification / rôles
+```
 
-## Fonctions minimales à prendre en compte
+Le principe **database per service** est appliqué : Catalog et Listing ne partagent ni tables ni accès directs aux bases.
 
-Collector.shop doit notamment couvrir :
-- catalogue public ;
-- inscription et authentification pour acheter/vendre ;
-- profils acheteur et vendeur ;
-- boutiques virtuelles et publication d’articles ;
-- photos, descriptions, prix et frais de port ;
-- contrôle/modération des annonces ;
-- chat acheteur-vendeur avec limitation du partage de coordonnées personnelles ;
-- paiement par carte via la plateforme ;
-- notifications et suivi des changements de prix ;
-- recommandations selon les centres d’intérêt ;
-- administration/back-office ;
-- préparation à l’intégration d’un système de détection de fraude ;
-- internationalisation et accessibilité ;
-- capacité d’évolution rapide.
+## Démarrage rapide
+
+```bash
+git checkout main
+git pull --ff-only
+npm install
+docker compose down --remove-orphans -v
+docker compose up -d --build
+docker compose ps
+```
+
+Accès principaux :
+- frontend : http://localhost:5173
+- API Gateway : http://localhost:3000
+- Keycloak : http://localhost:8082
+- RabbitMQ management : http://localhost:15674
+
+Guide unique de démarrage, de recette et de validation pour toute l'équipe : `docs/05-prototype/TESTS-EQUIPE.md`.
+
+Déploiement Kubernetes/Kind : `docs/04-devops/demo-kind.md`.
+
+## CI/CD et orchestration
+
+Choix :
+- GitLab CI/CD ;
+- Jenkins ;
+- Kubernetes ;
+- Kind pour la démonstration locale.
+
+Pipeline cible :
+
+**Commit / MR → qualité → tests → scans sécurité → build → images → déploiement → smoke tests**
 
 ## Règles Git
 
-- `main` reste la branche d’intégration.
-- Chaque membre travaille sur sa branche dédiée.
-- Les changements significatifs passent par une Pull Request vers `main`.
-- Chaque PR doit expliquer le besoin traité, les choix effectués et les éléments à démontrer.
-- Éviter les gros commits mélangés : une modification logique = un commit clair.
+- `main` reste la branche d'intégration.
+- Chaque modification significative passe par une branche et une Merge Request.
+- Une MR doit expliquer le besoin, les choix et les éléments testables.
+- Les tests automatisés doivent être verts avant fusion.
 
 ## Définition de terminé
 
-Une tâche est considérée comme terminée si :
-- le livrable est présent dans le dépôt ;
+Une tâche est terminée lorsque :
+- le livrable est présent ;
 - le choix est justifié ;
-- le schéma ou la documentation est compréhensible ;
-- la démonstration associée fonctionne si elle est requise ;
-- les impacts sécurité et qualité ont été vérifiés ;
-- la contribution est prête à être présentée à l’oral.
+- les tests associés passent ;
+- la démonstration fonctionne si elle est requise ;
+- les impacts sécurité / qualité sont identifiés ;
+- la contribution est présentable à l'oral.

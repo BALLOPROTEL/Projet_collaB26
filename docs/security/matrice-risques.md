@@ -1,0 +1,113 @@
+# Registre et matrice des risques — Collector.shop
+
+**Responsable : Oumou — Sécurité | Issue #5 | Version 1.0 | Statut : à valider**
+
+## 1. Méthode
+
+Analyse initiale de scénarios de risque basée sur l'architecture et le code de `main` (revue du 02/12/2026). Les valeurs ne sont pas des statistiques ni des vulnérabilités confirmées par un scan. Hypothèse : application exposée à des utilisateurs réels ; les fonctionnalités non implémentées sont évaluées en cible.
+
+| Note | Probabilité (P) | Impact (I) |
+|---|---|---|
+| 1 | Rare | Mineur, localisé |
+| 2 | Possible | Perturbation limitée |
+| 3 | Probable | Impact important sur un service ou des utilisateurs |
+| 4 | Très probable | Impact majeur : données, argent, interruption ou confiance |
+
+**Criticité = P × I.**
+
+| Score | Niveau | Traitement |
+|---|---|---|
+| 1–3 | 🟢 Faible | Surveiller |
+| 4–7 | 🟡 Modéré | Planifier et suivre |
+| 8–11 | 🟠 Élevé | Prioritaire ; validation explicite avant livraison |
+| 12–16 | 🔴 Critique | Bloquer l'exposition ou la fonctionnalité concernée jusqu'au traitement validé |
+
+## 2. Matrice de criticité
+
+| Probabilité ↓ / Impact → | 1 Faible | 2 Modéré | 3 Important | 4 Critique |
+|---|---|---|---|---|
+| 4 Très probable | 🟡 4 | 🟠 8 | 🔴 12 | 🔴 16 |
+| 3 Probable | 🟢 3 | 🟡 6 | 🟠 9 | 🔴 12 |
+| 2 Possible | 🟢 2 | 🟡 4 | 🟡 6 | 🟠 8 |
+| 1 Rare | 🟢 1 | 🟢 2 | 🟢 3 | 🟡 4 |
+
+## 3. Registre initial
+
+Les actifs A01–A15 sont détaillés dans [la politique](politique-securite.md). Le score brut est évalué avant les protections cibles ; le risque résiduel indiqué est un objectif conditionnel, pas un score acquis. Aucun risque n'est déclaré clôturé.
+
+| ID | Actif | Scénario | P | I | Score / niveau | Mesure proposée | Responsable |
+|---|---|---|---:|---:|---|---|---|
+| R01 | A03 | Vol de compte / sessions | 4 | 4 | 16 – Critique | MFA ADMIN, anti-bruteforce, révocation, accès conditionnés | Oumou / Seydou |
+| R02 | A15 | Fraude commerciale et annonces dupliquées | 4 | 4 | 16 – Critique | Détection d'anomalies, contrôle humain, historique prix | Roger / Oumou |
+| R03 | A01–A08 | Fuite de données personnelles | 3 | 4 | 12 – Critique | Minimisation, TLS, contrôle d'accès, logs expurgés | Oumou / Seydou |
+| R04 | A04/A05 | Injection SQL | 3 | 4 | 12 – Critique | Requêtes paramétrées, validation et tests négatifs | Seydou |
+| R05 | A01 | XSS via annonces | 3 | 3 | 9 – Élevé | Encodage HTML, CSP, tests navigateur | Seydou |
+| R06 | A05 | Accès ou modification d'une annonce d'autrui | 3 | 4 | 12 – Critique | Autorisation objet côté serveur, identifiant stable | Seydou |
+| R07 | A15 | Fraude paiement / montant / webhook | 3 | 4 | 12 – Critique | PSP, calcul serveur, signature et idempotence | Roger / Seydou |
+| R08 | A11/A12 | Secrets exposés dans Git ou CI | 3 | 4 | 12 – Critique | Gitleaks, coffre/variables protégées, révocation | Oumou / Nouhaila |
+| R09 | A01–A06/A14 | Dépendances vulnérables | 3 | 4 | 12 – Critique | npm audit, mises à jour et SBOM | Seydou |
+| R10 | A11 | Images Docker vulnérables | 3 | 4 | 12 – Critique | Trivy, images de base maintenues, versions/digests | Nouhaila |
+| R11 | A02–A06 | Indisponibilité des services | 3 | 3 | 9 – Élevé | Healthchecks, monitoring, délais, reprise contrôlée | Nouhaila |
+| R12 | A07/A08 | Perte de données | 2 | 4 | 8 – Élevé | Sauvegardes chiffrées, restauration testée | Nouhaila |
+| R13 | A09 | Accès non autorisé au broker / injection événement | 3 | 4 | 12 – Critique | ACL, réseau privé, TLS, validation messages | Nouhaila / Seydou |
+| R14 | A15 | Harcèlement / spam / fuite via chat | 4 | 3 | 12 – Critique | Contrôle participants, blocage, filtrage coordonnées | Roger / Seydou |
+| R15 | A15 | Contrefaçons / annonce illicite | 4 | 3 | 12 – Critique | Contrôle avant publication, signalement, recours | Roger |
+| R16 | A03/A05 | Élévation de privilège / JWT audience incorrecte | 3 | 4 | 12 – Critique | Audience dédiée, RBAC, tests JWT | Oumou / Seydou |
+| R17 | A12 | Compromission CI / runner | 3 | 4 | 12 – Critique | Runner isolé, branches protégées, droits minimum | Nouhaila |
+| R18 | A02 | Déni de service | 3 | 4 | 12 – Critique | Rate limiting, timeout, limites taille et quotas | Seydou / Nouhaila |
+| R19 | A13 | Mauvaise configuration Kubernetes | 3 | 4 | 12 – Critique | RBAC, NetworkPolicy compatible, scan IaC | Yvan / Nouhaila |
+| R20 | A01–A12 | Traçabilité insuffisante | 3 | 3 | 9 – Élevé | Logs corrélés, alertes, accès et rétention | Oumou / Nouhaila |
+| R21 | A06 | Notifications détournées ou données excessives | 2 | 3 | 6 – Modéré | Validation destinataire, minimisation, ACL | Seydou |
+| R22 | A10 | Cache Redis manipulé / données obsolètes | 3 | 3 | 9 – Élevé | Isolation réseau, ACL, TTL, invalidation | Nouhaila / Seydou |
+| R23 | A05/A09 | Annonce enregistrée mais événement perdu ou dupliqué | 3 | 3 | 9 – Élevé | Outbox/rejeu, idempotence, contrôle cohérence | Yvan / Seydou |
+| R24 | A03/A11 | Configuration de démonstration exposée (HTTP, start-dev, direct grants, ports) | 4 | 4 | 16 – Critique | Profil production distinct, TLS, secrets, ports privés, direct grants désactivés | Nouhaila / Oumou |
+
+## 4. Plan de traitement et risque résiduel cible
+
+| ID | P cible | I cible | Score cible | Preuve de traitement attendue | Échéance proposée | Statut |
+|---|---:|---:|---:|---|---|---|
+| R01 | 2 | 4 | 8 | Test 401/403, revue realm | Avant exposition | À valider |
+| R02 | 2 | 4 | 8 | Scénarios fraude | Avant activation | À valider |
+| R03 | 2 | 4 | 8 | Revue accès et données | Avant exposition | À valider |
+| R04 | 1 | 4 | 4 | Tests API / SAST | Avant livraison | À valider |
+| R05 | 1 | 3 | 3 | Test XSS inerte | Avant livraison | À valider |
+| R06 | 1 | 4 | 4 | Tests deux comptes (routes futures) | Avant activation | À valider |
+| R07 | 1 | 4 | 4 | Tests paiement bac à sable | Avant activation | À valider |
+| R08 | 1 | 4 | 4 | Rapport Gitleaks expurgé | Avant exposition | À valider |
+| R09 | 2 | 4 | 8 | Rapport npm audit | Chaque MR | À valider |
+| R10 | 2 | 4 | 8 | Rapport Trivy | Avant livraison | À valider |
+| R11 | 2 | 3 | 6 | Test panne / alerte | Avant exposition | À valider |
+| R12 | 1 | 4 | 4 | Procès-verbal restauration | Avant exposition | À valider |
+| R13 | 1 | 4 | 4 | Test accès interdit | Avant exposition | À valider |
+| R14 | 2 | 3 | 6 | Tests isolation chat | Avant activation | À valider |
+| R15 | 2 | 3 | 6 | Test modération | Avant activation | À valider |
+| R16 | 1 | 4 | 4 | JWT autre client refusé | Avant exposition | À valider |
+| R17 | 1 | 4 | 4 | Revue paramètres GitLab | Avant exposition | À valider |
+| R18 | 2 | 4 | 8 | Test charge bornée | Avant exposition | À valider |
+| R19 | 1 | 4 | 4 | Rapport config et test isolation | Avant Kind | À valider |
+| R20 | 1 | 3 | 3 | Test alerte et audit | Avant exposition | À valider |
+| R21 | 1 | 3 | 3 | Test destinataire | Avant livraison | À valider |
+| R22 | 1 | 3 | 3 | Test cache et accès | Avant exposition | À valider |
+| R23 | 2 | 3 | 6 | Test panne broker et rejeu | Avant livraison | À valider |
+| R24 | 1 | 4 | 4 | Revue compose/realm et test exposition | Avant exposition | À valider |
+
+Les scores résiduels ne sont recalculés qu'après preuves. Les risques résiduels élevés doivent faire l'objet d'une décision documentée avec le PO et l'équipe ; un risque critique non traité bloque la mise à disposition concernée. Les échéances sont relatives aux jalons et devront être datées lors de la revue.
+
+## 5. Priorités issues de la revue statique
+
+| Constat | Risques | Action |
+|---|---|---|
+| Keycloak : mode développement dans Compose, clients de test et direct grants | R01, R24 | Séparer strictement démo et production |
+| Listing Service : vérification JWT avec issuer, audience non explicitement configurée | R16 | Configurer audience et tests de rejet |
+| Gateway : CORS et corrélation présents, pas de rate limiting explicite dans le fichier inspecté | R18, R20 | Ajouter limites et supervision |
+| Catalog/Listing : bases distinctes ; ports de démonstration exposés par Compose | R03, R12, R24 | Restreindre exposition hors démo |
+| Listing : INSERT paramétré, puis publication RabbitMQ | R04, R23 | Garder paramétrage ; tester cohérence et rejeu |
+| Publication d'annonce immédiate ; contrôle préalable attendu par le cadrage métier | R02, R15 | Prévoir workflow de validation |
+| Redis présent dans Compose et client catalogue | R22 | Inventorier, isoler, contrôler la disponibilité |
+| Pipeline GitLab : audit npm déjà déclaré | R09, R17 | Vérifier preuves CI, compléter par scans secrets/code/images |
+
+## 6. Suivi
+
+Ouvrir des tickets GitLab pour les remédiations, associer risque, responsable, date, preuve et décision. Réviser à chaque changement significatif, incident, nouveau résultat de scan et avant livraison. Ne pas copier de secrets ou de données personnelles dans les tickets publics.
+
+Sources internes : [architecture](../03-architecture/architecture-technique-microservices.md), [cadrage](../01-product-owner/cadrage-collector-shop.md), [configuration Compose](../../compose.yaml), [CI GitLab](../../.gitlab-ci.yml).
