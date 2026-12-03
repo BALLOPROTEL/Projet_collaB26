@@ -665,12 +665,12 @@ La seconde commande supprime aussi les bases et les données RabbitMQ locales du
 Après validation collective de cette recette :
 
 1. finaliser les derniers contrôles sécurité dans GitHub Actions (#8 / #5) ;
-2. réaliser la démonstration Jenkins (#12) ;
-3. exécuter et conserver les résultats E2E / performance (#13) ;
-4. déployer l'architecture microservices sur Kubernetes / Kind (#14) ;
-5. finaliser politique et scans sécurité (#5) ;
+2. réaliser la démonstration Jenkins (#9) ;
+3. exécuter et conserver les résultats E2E / performance (#10) ;
+4. déployer l'architecture microservices sur Kubernetes / Kind (#11) ;
+5. finaliser les contrôles complémentaires de sécurité (#22 ; politique historique #5) ;
 6. finaliser Keycloak vs Auth0 ;
-7. réaliser la finition UX/UI du site (#30) ;
+7. réaliser la finition UX/UI du site (#18) ;
 8. préparer PPT, démonstrations et répétition (#6).
 
 
