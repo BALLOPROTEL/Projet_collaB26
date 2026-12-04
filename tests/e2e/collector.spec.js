@@ -37,8 +37,8 @@ async function capturePanel(page, selector, path) {
 
 async function expectTextContrast(page, selector, backgroundSelector) {
   const ratio = await page.evaluate(({ selector, backgroundSelector }) => {
-    const foreground = getComputedStyle(document.querySelector(selector)).color;
-    const background = getComputedStyle(document.querySelector(backgroundSelector)).backgroundColor;
+    const foreground = window.getComputedStyle(document.querySelector(selector)).color;
+    const background = window.getComputedStyle(document.querySelector(backgroundSelector)).backgroundColor;
     const luminance = (color) => {
       const channels = color.match(/\d+(?:\.\d+)?/g).slice(0, 3).map(Number);
       const linear = channels.map((value) => {
