@@ -1,0 +1,38 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - prometheus:9090
+
+  - job_name: collector-availability
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+
+    static_configs:
+      - targets:
+          - http://api-gateway:3000/api/health
+          - http://catalog-service:3001/health
+          - http://listing-service:3002/health
+          - http://notification-service:3003/health
+          - http://keycloak:8080/realms/collector/.well-known/openid-configuration
+          - http://web:80/
+
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+
+      - source_labels: [__param_target]
+        target_label: instance
+
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: cadvisor
+    static_configs:
+      - targets:
+          - cadvisor:8080
