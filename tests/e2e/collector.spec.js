@@ -38,6 +38,10 @@ test("le catalogue public est visible sans authentification", async ({ page }, t
   await expect(page.locator("#auth-status")).toHaveAttribute("data-ready", "true");
   await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
   await expect(page.locator("#profile-menu-wrap")).toBeHidden();
+  await expect(page.locator("#private-area")).toBeHidden();
+  await expect(page.locator("#account-panel")).toBeHidden();
+  await expect(page.locator("#listing-panel")).toBeHidden();
+  await expect(page.locator("#admin-panel")).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("ux-catalogue-desktop.png"), fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -161,11 +165,12 @@ test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }, tes
   await expect(page.locator("#account-panel pre")).toHaveCount(0);
   await expect(page.locator("#me-output")).toContainText("Connecté en tant que");
   await expect(page.locator("#me-output")).toContainText("Membre");
-  await page.screenshot({ path: testInfo.outputPath("ux-user-profile.png"), fullPage: true });
+  await expect(page.locator("#private-area")).toBeVisible();
+  await page.locator("#account-panel").screenshot({ path: testInfo.outputPath("ux-user-profile.png") });
   await expect(page.getByLabel("Titre de l’objet")).toBeVisible();
   await expect(page.getByLabel("Description")).toBeVisible();
   await expect(page.getByLabel("Prix")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("ux-user-publish-form.png"), fullPage: true });
+  await page.locator("#listing-panel").screenshot({ path: testInfo.outputPath("ux-user-publish-form.png") });
 
   const title = `E2E Collector ${Date.now()}`;
 
@@ -237,5 +242,6 @@ test("ADMIN accède à une vue d'administration lisible", async ({ page }, testI
   await expect(page.locator("#admin-output")).toContainText("Annonces publiées");
   await expect(page.locator("#admin-output .stat-value")).toHaveText(/^\d+$/);
 
-  await page.screenshot({ path: testInfo.outputPath("ux-admin.png"), fullPage: true });
+  await expect(page.locator("#private-area")).toBeVisible();
+  await page.locator("#admin-panel").screenshot({ path: testInfo.outputPath("ux-admin.png") });
 });

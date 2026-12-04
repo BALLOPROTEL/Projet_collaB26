@@ -41,6 +41,7 @@ const elements = {
   heroPublishLink: document.querySelector("#hero-publish-link"),
   footerAccountLink: document.querySelector("#footer-account-link"),
   footerPublishLink: document.querySelector("#footer-publish-link"),
+  privateArea: document.querySelector("#private-area"),
   accountPanel: document.querySelector("#account-panel"),
   listingPanel: document.querySelector("#listing-panel"),
   adminPanel: document.querySelector("#admin-panel"),
@@ -79,6 +80,7 @@ function renderSession() {
   elements.heroPublishLink.classList.toggle("hidden", !state.authenticated);
   elements.footerAccountLink.classList.toggle("hidden", !state.authenticated);
   elements.footerPublishLink.classList.toggle("hidden", !state.authenticated);
+  elements.privateArea.classList.toggle("hidden", !state.authenticated);
   elements.accountPanel.classList.toggle("hidden", !state.authenticated);
   elements.listingPanel.classList.toggle("hidden", !state.authenticated);
   elements.adminPanel.classList.toggle("hidden", !hasRole("ADMIN"));

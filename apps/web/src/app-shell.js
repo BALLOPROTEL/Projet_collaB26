@@ -101,7 +101,7 @@ export function renderAppShell() {
         <p id="catalog-status" class="catalog-status" role="status"></p>
         <div id="catalog" class="grid" aria-busy="false"></div>
 
-        <div class="private-area">
+        <div id="private-area" class="private-area hidden">
           <aside id="account-panel" class="panel account-panel hidden" tabindex="-1" aria-labelledby="account-title">
             <div class="account-kicker">Espace personnel</div>
             <div class="panel-heading">
