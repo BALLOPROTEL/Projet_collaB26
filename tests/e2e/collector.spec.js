@@ -24,6 +24,36 @@ async function login(page, username, password) {
   ]);
 }
 
+async function capturePanel(page, selector, path) {
+  const panel = page.locator(selector);
+  await panel.evaluate((element) => element.scrollIntoView({ block: "start", behavior: "instant" }));
+  await expect.poll(async () => page.evaluate((target) => {
+    const rect = document.querySelector(target).getBoundingClientRect();
+    const header = document.querySelector(".topbar").getBoundingClientRect();
+    return rect.top >= header.bottom - 1 && rect.bottom <= window.innerHeight + 1;
+  }, selector)).toBe(true);
+  await panel.screenshot({ path, animations: "disabled" });
+}
+
+async function expectTextContrast(page, selector, backgroundSelector) {
+  const ratio = await page.evaluate(({ selector, backgroundSelector }) => {
+    const foreground = window.getComputedStyle(document.querySelector(selector)).color;
+    const background = window.getComputedStyle(document.querySelector(backgroundSelector)).backgroundColor;
+    const luminance = (color) => {
+      const channels = color.match(/\d+(?:\.\d+)?/g).slice(0, 3).map(Number);
+      const linear = channels.map((value) => {
+        const s = value / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    };
+    const a = luminance(foreground);
+    const b = luminance(background);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }, { selector, backgroundSelector });
+  expect(ratio, "Contraste " + selector).toBeGreaterThanOrEqual(4.5);
+}
+
 test("le catalogue public est visible sans authentification", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -38,6 +68,12 @@ test("le catalogue public est visible sans authentification", async ({ page }, t
   await expect(page.locator("#auth-status")).toHaveAttribute("data-ready", "true");
   await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
   await expect(page.locator("#profile-menu-wrap")).toBeHidden();
+  await expect(page.locator("#private-area")).toBeHidden();
+  await expect(page.locator("#account-panel")).toBeHidden();
+  await expect(page.locator("#listing-panel")).toBeHidden();
+  await expect(page.locator("#admin-panel")).toBeHidden();
+  await expectTextContrast(page, ".footer-nav > span", ".site-footer");
+  await expectTextContrast(page, ".footer-bottom", ".site-footer");
   await page.screenshot({ path: testInfo.outputPath("ux-catalogue-desktop.png"), fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -131,6 +167,7 @@ test("le catalogue distingue une liste vide d’une erreur et permet de réessay
 });
 
 test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
   await login(page, "user1", "User123!");
 
   await expect(page.getByRole("button", { name: "Se connecter" })).toBeHidden();
@@ -161,11 +198,15 @@ test("USER crée une annonce propagée jusqu'au catalogue", async ({ page }, tes
   await expect(page.locator("#account-panel pre")).toHaveCount(0);
   await expect(page.locator("#me-output")).toContainText("Connecté en tant que");
   await expect(page.locator("#me-output")).toContainText("Membre");
-  await page.screenshot({ path: testInfo.outputPath("ux-user-profile.png"), fullPage: true });
+  await expect(page.locator("#private-area")).toBeVisible();
+  await expectTextContrast(page, "#account-title", "#account-panel");
+  await expectTextContrast(page, ".account-kicker", "#account-panel");
+  await expectTextContrast(page, ".profile-label", "#account-panel");
+  await capturePanel(page, "#account-panel", testInfo.outputPath("ux-user-profile.png"));
   await expect(page.getByLabel("Titre de l’objet")).toBeVisible();
   await expect(page.getByLabel("Description")).toBeVisible();
   await expect(page.getByLabel("Prix")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("ux-user-publish-form.png"), fullPage: true });
+  await capturePanel(page, "#listing-panel", testInfo.outputPath("ux-user-publish-form.png"));
 
   const title = `E2E Collector ${Date.now()}`;
 
@@ -220,6 +261,7 @@ test("USER publie une photo qui reste visible dans le catalogue public", async (
 });
 
 test("ADMIN accède à une vue d'administration lisible", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
   await login(page, "admin1", "Admin123!");
 
   await expect(page.locator("#profile-trigger-label")).toHaveText("admin1");
@@ -237,5 +279,6 @@ test("ADMIN accède à une vue d'administration lisible", async ({ page }, testI
   await expect(page.locator("#admin-output")).toContainText("Annonces publiées");
   await expect(page.locator("#admin-output .stat-value")).toHaveText(/^\d+$/);
 
-  await page.screenshot({ path: testInfo.outputPath("ux-admin.png"), fullPage: true });
+  await expect(page.locator("#private-area")).toBeVisible();
+  await capturePanel(page, "#admin-panel", testInfo.outputPath("ux-admin.png"));
 });

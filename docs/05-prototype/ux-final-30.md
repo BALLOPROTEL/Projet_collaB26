@@ -52,7 +52,7 @@ Le job `integration` produit automatiquement dans `test-results/` :
 5. `ux-user-publish-form.png` — formulaire de publication ;
 6. `ux-admin.png` — espace ADMIN.
 
-Ces captures sont conservées comme artifacts GitLab avec le rapport Playwright.
+Ces captures sont conservées dans l'artifact `integration-diagnostics` de GitHub Actions avec le rapport Playwright. Les captures USER et ADMIN sont ciblées sur leurs panneaux respectifs, sans recouvrement par le header. Les captures `ux-cartes-*` utilisent des données de test simulées, les autres parcours utilisent le stack réel.
 
 ## Parcours vérifiés
 
@@ -104,3 +104,10 @@ La fermeture est autorisée lorsque :
 - aucune régression connue ne reste ouverte.
 
 Les ajustements esthétiques futurs peuvent ensuite être traités comme améliorations séparées sans rouvrir le périmètre fonctionnel de #30.
+
+## Recette de clôture GitHub — 04/12/2026
+
+- Issue de référence : [#18](https://github.com/BALLOPROTEL/Projet_collaB26/issues/18) (ancienne #30 GitLab).
+- PR de correction finale : [#31](https://github.com/BALLOPROTEL/Projet_collaB26/pull/31).
+- Contrôles supplémentaires : zone privée masquée pour les visiteurs ; contrastes ciblés du profil et du footer (4,5:1 minimum) ; vérification que le header ne masque pas les panneaux capturés.
+- La validation visuelle humaine, les nouvelles captures et le pipeline post-merge restent nécessaires avant fermeture. Ces contrôles ciblés ne constituent pas une certification WCAG exhaustive.
