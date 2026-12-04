@@ -37,6 +37,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
   background: var(--bg);
 }
 
@@ -773,13 +774,9 @@ h1 {
   color: #e7a384;
 }
 
-.account-panel h3 {
-  color: var(--cream);
-}
-
 .account-kicker {
   margin-bottom: 2rem;
-  color: rgba(248, 242, 231, 0.45);
+  color: #c6d5ca;
   font-size: 0.66rem;
   font-weight: 900;
   letter-spacing: 0.14em;
@@ -819,6 +816,14 @@ h1 {
   font-size: clamp(1.7rem, 2.5vw, 2.2rem);
   font-weight: 500;
   letter-spacing: -0.035em;
+}
+
+.panel.account-panel h3 {
+  color: var(--cream);
+}
+
+.account-panel .muted {
+  color: #d1ded4;
 }
 
 .panel-intro {
@@ -869,7 +874,7 @@ h1 {
 
 .profile-label {
   margin: 0;
-  color: rgba(248, 242, 231, 0.55);
+  color: #c6d5ca;
   font-size: 0.72rem;
 }
 
@@ -981,7 +986,7 @@ textarea:focus {
 
 input::placeholder,
 textarea::placeholder {
-  color: #8c918d;
+  color: var(--muted);
 }
 
 textarea {
@@ -1140,7 +1145,7 @@ input[type="file"]::file-selector-button {
 .footer-brand-block p,
 .footer-note p {
   margin: 1rem 0 0;
-  color: rgba(248, 242, 231, 0.58);
+  color: #c6d5ca;
   line-height: 1.65;
 }
 
@@ -1153,7 +1158,7 @@ input[type="file"]::file-selector-button {
 .footer-nav > span,
 .footer-note > span {
   margin-bottom: 0.25rem;
-  color: rgba(248, 242, 231, 0.42);
+  color: #c6d5ca;
   font-size: 0.68rem;
   font-weight: 900;
   letter-spacing: 0.12em;
@@ -1180,7 +1185,7 @@ input[type="file"]::file-selector-button {
   margin: 0 auto;
   padding: 1rem var(--layout-gutter);
   border-top: 1px solid rgba(248, 242, 231, 0.12);
-  color: rgba(248, 242, 231, 0.45);
+  color: #c6d5ca;
   font-size: 0.72rem;
 }
 
@@ -1199,6 +1204,10 @@ input[type="file"]::file-selector-button {
 }
 
 @media (max-width: 900px) {
+  html {
+    scroll-padding-top: 9rem;
+  }
+
   .topbar {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0.8rem 1rem;
@@ -1263,6 +1272,10 @@ input[type="file"]::file-selector-button {
 }
 
 @media (max-width: 620px) {
+  html {
+    scroll-padding-top: 0;
+  }
+
   .topbar {
     position: static;
     min-height: auto;
