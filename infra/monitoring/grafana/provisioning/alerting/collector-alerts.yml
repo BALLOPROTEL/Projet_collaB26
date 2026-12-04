@@ -1,0 +1,80 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: collector-monitoring
+    folder: Collector.shop
+    interval: 30s
+
+    rules:
+      - uid: fg69fartw2680c
+        title: Collector - Service indisponible
+        condition: C
+
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: |
+                label_replace(
+                  probe_success{job="collector-availability"},
+                  "service", "$1", "instance", "http://([^:]+):.*"
+                )
+              instant: true
+              intervalMs: 1000
+              legendFormat: __auto
+              maxDataPoints: 43200
+              range: false
+              refId: A
+
+          - refId: C
+            queryType: expression
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+
+        noDataState: NoData
+        execErrState: Error
+        for: 1m
+
+        annotations:
+          summary: Collector.shop - Service {{ $labels.service }} indisponible
+          description: |-
+            Le service {{ $labels.service }} de Collector.shop
+            est indisponible depuis au moins une minute.
+
+            Endpoint : {{ $labels.instance }}
+
+            Action : vérifier l'état du conteneur Docker,
+            les logs du service et ses dépendances.
+
+        labels:
+          project: collector-shop
+          severity: critical
+
+        isPaused: false
