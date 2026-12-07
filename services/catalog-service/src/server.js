@@ -6,6 +6,7 @@ import { rabbitConnected, startCatalogConsumer } from "./messaging.js";
 import { redisClient, connectRedis } from "./redis.js";
 
 const app = express();
+app.disable("x-powered-by");
 const port = Number(process.env.PORT ?? 3001);
 
 const CACHE_KEY = "catalog:items";

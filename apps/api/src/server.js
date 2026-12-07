@@ -6,6 +6,7 @@ import { requireAuth, requireRole } from "./auth.js";
 import { getRoles } from "./roles.js";
 
 const app = express();
+app.disable("x-powered-by");
 const port = Number(process.env.PORT ?? 3000);
 const corsOrigin = process.env.CORS_ORIGIN ?? "http://localhost:5173";
 

@@ -3,6 +3,7 @@ import amqp from "amqplib";
 import express from "express";
 
 const app = express();
+app.disable("x-powered-by");
 const port = Number(process.env.PORT ?? 3003);
 const rabbitUrl =
   process.env.RABBITMQ_URL ??

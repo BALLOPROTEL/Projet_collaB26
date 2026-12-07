@@ -7,6 +7,7 @@ import { decodeListingPhoto } from "./photo.js";
 import { connectPublisher, publishListingCreated, rabbitConnected } from "./messaging.js";
 
 const app = express();
+app.disable("x-powered-by");
 const port = Number(process.env.PORT ?? 3002);
 app.use(express.json());
 
