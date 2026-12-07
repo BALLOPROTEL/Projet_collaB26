@@ -1,0 +1,176 @@
+# Monitoring — Collector.shop
+
+## 1. Objectif
+
+Cette infrastructure de monitoring permet de superviser
+la disponibilité des services, la consommation des ressources
+et les performances des sondes HTTP de Collector.shop.
+
+Elle s'inscrit dans la démarche DevSecOps du projet.
+
+## 2. Technologies utilisées
+
+| Technologie | Rôle |
+|---|---|
+| Prometheus | Collecte et stockage des métriques |
+| Grafana | Visualisation et gestion des alertes |
+| Blackbox Exporter | Vérification de la disponibilité HTTP |
+| cAdvisor | Collecte des métriques des conteneurs Docker |
+| Docker Compose | Déploiement de la stack de monitoring |
+
+## 3. Architecture
+
+```mermaid
+flowchart LR
+    A[Services Collector.shop] --> B[Blackbox Exporter]
+    C[Conteneurs Docker] --> D[cAdvisor]
+    B --> E[Prometheus]
+    D --> E
+    E --> F[Grafana]
+    F --> G[Dashboards]
+    F --> H[Grafana Alerting]
+```
+
+## 4. Prérequis
+
+- Docker
+- Docker Compose V2
+- Git
+- Ressources CPU et RAM suffisantes
+
+## 5. Déploiement
+
+Depuis la racine du projet :
+
+```bash
+docker compose -f compose.yaml -f compose.monitoring.yaml up -d --build
+```
+
+Vérifier l'état des conteneurs :
+
+```bash
+docker compose -f compose.yaml -f compose.monitoring.yaml ps
+```
+
+## 6. Interfaces disponibles
+
+| Interface | URL |
+|---|---|
+| Grafana | http://localhost:3004 |
+| Prometheus | http://localhost:9090 |
+| cAdvisor | http://localhost:8085 |
+
+Dashboard principal :
+
+http://localhost:3004/d/collector-monitoring
+
+## 7. Services supervisés
+
+- API Gateway
+- Catalog Service
+- Listing Service
+- Notification Service
+- Keycloak
+- Application Web
+
+## 8. Indicateurs supervisés
+
+- Disponibilité HTTP des services
+- Utilisation CPU des conteneurs
+- Consommation mémoire RAM
+- Temps de réponse des sondes HTTP
+- État des alertes
+
+Prometheus collecte les métriques toutes les 15 secondes.
+
+## 9. Gestion des alertes
+
+Une règle d'alerte permet de détecter l'indisponibilité
+des services de Collector.shop.
+
+Configuration :
+
+- Nom : Collector - Service indisponible
+- Groupe : collector-monitoring
+- Intervalle d'évaluation : 30 secondes
+- Seuil : probe_success inférieur à 1
+- Durée avant déclenchement : 1 minute
+- Sévérité : critical
+
+États possibles :
+
+- Normal : service disponible
+- Pending : indisponibilité détectée
+- Firing : indisponibilité persistante
+
+## 10. Provisionnement automatique
+
+Les sources de données, les dashboards et les règles
+d'alerte sont provisionnés automatiquement au démarrage
+de Grafana.
+
+Aucune création manuelle de dashboard ou de règle
+d'alerte n'est nécessaire.
+
+## 11. Structure des fichiers
+
+```text
+infra/monitoring/
+├── README.md
+├── blackbox/
+│   └── blackbox.yml
+├── prometheus/
+│   └── prometheus.yml
+└── grafana/
+    ├── dashboards/
+    │   └── collector-monitoring.json
+    └── provisioning/
+        ├── alerting/
+        │   └── collector-alerts.yml
+        ├── dashboards/
+        │   └── dashboards.yml
+        └── datasources/
+            └── prometheus.yml
+```
+
+Le fichier compose.monitoring.yaml se trouve à la racine
+du projet.
+
+## 12. Sécurité
+
+- Interfaces de monitoring exposées uniquement en localhost.
+- Persistance des données Prometheus et Grafana.
+- Configuration montée en lecture seule.
+- Aucun contact personnel intégré aux règles d'alerte.
+
+cAdvisor utilise le mode privilégié pour accéder aux
+métriques des conteneurs Docker.
+
+Cette configuration est destinée à un environnement
+local de développement et de démonstration.
+
+Un déploiement en production nécessitera un durcissement
+des permissions, des accès et de la configuration réseau.
+
+## 13. État de validation
+
+- [x] Déploiement local de la stack
+- [x] Collecte des métriques Prometheus
+- [x] Supervision des services HTTP
+- [x] Collecte CPU et RAM
+- [x] Provisionnement automatique du dashboard
+- [x] Provisionnement automatique des alertes
+- [ ] Simulation d'une panne
+- [ ] Validation du déclenchement des alertes
+- [ ] Configuration des notifications externes
+- [ ] Validation sur un environnement vierge
+
+## 14. Perspectives d'évolution
+
+- Centralisation des logs avec Loki
+- Alertes sur les seuils CPU et RAM
+- Intégration de notifications externes
+- Intégration au pipeline CI/CD
+- Supervision des bases de données
+- Supervision de RabbitMQ et Redis
+- Adaptation à un environnement Kubernetes
