@@ -1,9 +1,10 @@
+
 pipeline {
   agent any
 
   options {
-    timestamps()
     disableConcurrentBuilds()
+    skipDefaultCheckout()
   }
 
   parameters {
@@ -16,6 +17,7 @@ pipeline {
 
   environment {
     COMPOSE_PROJECT_NAME = 'collector-jenkins-app'
+    JENKINS_CONTAINER = 'collector-jenkins'
     API_URL = 'http://api-gateway:3000'
     CATALOG_URL = 'http://catalog-service:3001'
     LISTING_URL = 'http://listing-service:3002'
@@ -37,6 +39,7 @@ pipeline {
           set -eu
           test -f README.md
           test -f package.json
+          test -f package-lock.json
           test -f compose.yaml
           test -f scripts/test-microservices.sh
           test -f docs/05-prototype/TESTS-EQUIPE.md
@@ -48,7 +51,7 @@ pipeline {
 
     stage('Install dependencies') {
       steps {
-        sh 'npm install --no-package-lock'
+        sh 'npm ci'
       }
     }
 
@@ -60,7 +63,28 @@ pipeline {
 
     stage('Unit tests') {
       steps {
-        sh 'npm test'
+        sh 'npm run test:coverage'
+        sh 'test -s coverage/lcov.info'
+      }
+    }
+
+    stage('SonarQube Analysis') {
+      steps {
+        script {
+          def scannerHome = tool 'SonarScanner'
+
+          withSonarQubeEnv('SonarQube') {
+            sh "${scannerHome}/bin/sonar-scanner"
+          }
+        }
+      }
+    }
+
+    stage('Quality Gate') {
+      steps {
+        timeout(time: 10, unit: 'MINUTES') {
+          waitForQualityGate abortPipeline: true
+        }
       }
     }
 
@@ -86,21 +110,31 @@ pipeline {
       steps {
         sh '''
           set -eu
+          network="${COMPOSE_PROJECT_NAME}_default"
 
-          docker compose down --remove-orphans -v || true
-          docker compose up -d
+          if ! docker compose up -d --wait --wait-timeout 180; then
+            docker compose ps -a || true
+            docker compose logs --tail=80 || true
+            exit 1
+          fi
 
-          for i in $(seq 1 90); do
-            if docker inspect -f '{{.State.Health.Status}}' collector-api-gateway 2>/dev/null | grep -q healthy; then
-              break
-            fi
-            sleep 2
-          done
-
-          docker network connect collector-jenkins-app_default collector-jenkins 2>/dev/null || true
+          if ! docker network inspect \
+              --format '{{range .Containers}}{{println .Name}}{{end}}' "$network" |
+              grep -Fxq "$JENKINS_CONTAINER"; then
+            docker network connect "$network" "$JENKINS_CONTAINER"
+          fi
 
           bash scripts/test-microservices.sh
         '''
+      }
+
+      post {
+        always {
+          sh '''
+            docker network disconnect "${COMPOSE_PROJECT_NAME}_default" "$JENKINS_CONTAINER" 2>/dev/null || true
+            docker compose down --remove-orphans
+          '''
+        }
       }
     }
 
@@ -115,17 +149,11 @@ pipeline {
   }
 
   post {
-    always {
-      sh '''
-        docker network disconnect collector-jenkins-app_default collector-jenkins 2>/dev/null || true
-        docker compose down --remove-orphans -v || true
-      '''
-    }
     success {
       echo 'Collector.shop Jenkins pipeline succeeded.'
     }
     failure {
-      echo 'Collector.shop Jenkins pipeline failed as expected when a blocking control fails.'
+      echo 'Collector.shop Jenkins pipeline failed. Check Console Output for the failing stage.'
     }
   }
 }

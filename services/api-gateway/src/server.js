@@ -4,6 +4,7 @@ import express from "express";
 import crypto from "node:crypto";
 
 const app = express();
+app.disable("x-powered-by");
 const port = Number(process.env.PORT ?? 3000);
 const catalogUrl = process.env.CATALOG_SERVICE_URL ?? "http://localhost:3001";
 const listingUrl = process.env.LISTING_SERVICE_URL ?? "http://localhost:3002";

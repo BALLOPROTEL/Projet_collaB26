@@ -22,7 +22,7 @@ RUN jenkins-plugin-cli --plugins \
       workflow-aggregator \
       git \
       configuration-as-code \
-      job-dsl
+      job-dsl sonar
 
 COPY infra/jenkins/jenkins.yaml /usr/share/jenkins/ref/casc/jenkins.yaml
 
