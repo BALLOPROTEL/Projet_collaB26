@@ -13,12 +13,32 @@ spec:
       labels:
         app: keycloak
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+
       containers:
         - name: keycloak
           image: collector-keycloak:kind
           imagePullPolicy: IfNotPresent
-          args: ["start-dev", "--import-realm"]
+
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+
+          args: ["start", "--optimized", "--import-realm"]
+
           env:
+            - name: KC_HTTP_ENABLED
+              value: "true"
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
               value: admin
             - name: KC_BOOTSTRAP_ADMIN_PASSWORD
@@ -30,8 +50,18 @@ spec:
               value: http://localhost:8082
             - name: KC_HOSTNAME_STRICT
               value: "false"
+
           ports:
             - containerPort: 8080
+
+          volumeMounts:
+            - name: keycloak-h2
+              mountPath: /opt/keycloak/data/h2
+            - name: keycloak-data-tmp
+              mountPath: /opt/keycloak/data/tmp
+            - name: keycloak-tmp
+              mountPath: /tmp
+
           readinessProbe:
             httpGet:
               path: /realms/collector/.well-known/openid-configuration
@@ -39,6 +69,15 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 5
             failureThreshold: 30
+
+      volumes:
+        - name: keycloak-h2
+          emptyDir: {}
+        - name: keycloak-data-tmp
+          emptyDir: {}
+        - name: keycloak-tmp
+          emptyDir: {}
+
 ---
 apiVersion: v1
 kind: Service
