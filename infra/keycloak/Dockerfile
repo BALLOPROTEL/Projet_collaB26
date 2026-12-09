@@ -1,4 +1,4 @@
-FROM quay.io/keycloak/keycloak:26.7.4
+FROM quay.io/keycloak/keycloak:26.8.2-3
 
 USER 1000
 

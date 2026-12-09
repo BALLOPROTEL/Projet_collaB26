@@ -1,5 +1,5 @@
 
-FROM node:20-alpine AS build
+FROM node:24-alpine3.24 AS build
 
 WORKDIR /app
 
@@ -21,6 +21,8 @@ ENV VITE_KEYCLOAK_URL=${VITE_KEYCLOAK_URL}
 RUN npm run build
 
 FROM nginx:alpine
+
+RUN apk upgrade --no-cache
 
 COPY --from=build /app/dist /usr/share/nginx/html
 
