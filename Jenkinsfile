@@ -18,6 +18,7 @@ pipeline {
   }
 
   environment {
+    DOCKER_BUILDKIT = '1'
     COMPOSE_PROJECT_NAME = 'collector-jenkins-app'
     JENKINS_CONTAINER = 'collector-jenkins'
     API_URL = 'http://api-gateway:3000'
@@ -45,6 +46,10 @@ pipeline {
           test -f compose.yaml
           test -f scripts/test-microservices.sh
           test -f docs/05-prototype/TESTS-EQUIPE.md
+          docker version
+          docker compose version
+          docker buildx version
+          docker buildx inspect --bootstrap
           docker compose config -q
           echo "Repository structure OK"
         '''
