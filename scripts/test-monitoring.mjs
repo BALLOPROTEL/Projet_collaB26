@@ -24,7 +24,7 @@ const expected = [
 ].sort();
 
 async function json(url, headers = {}) {
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
+  const response = await fetch(url, { headers, signal: globalThis.AbortSignal.timeout(10000) });
   assert.equal(response.status, 200, "HTTP " + response.status + " " + url);
   return response.json();
 }
@@ -87,7 +87,7 @@ try {
     const dashboard = await json(grafana + "/api/dashboards/uid/collector-monitoring", auth);
     const datasource = await json(grafana + "/api/datasources/uid/prometheus", auth);
     const provisioned = await json(grafana + "/api/v1/provisioning/alert-rules/fg69fartw2680c", auth);
-    return { ok: dashboard.dashboard.uid === "collector-monitoring" && dashboard.dashboard.panels.length === 5 && datasource.url === "http://prometheus:9090" && provisioned.uid === "fg69fartw2680c" && provisioned.for === "1m", panels: dashboard.dashboard.panels.map(panel => panel.title), ruleUid: provisioned.uid, pendingPeriod: provisioned.for };
+    return { ok: dashboard.dashboard.uid === "collector-monitoring" && dashboard.dashboard.panels.length === 5 && datasource.url === "http://prometheus:9090" && provisioned.uid === "fg69fartw2680c" && ["1m", "1m0s", "60s"].includes(provisioned.for), panels: dashboard.dashboard.panels.map(panel => panel.title), ruleUid: provisioned.uid, pendingPeriod: provisioned.for };
   });
   await waitFor("03-dashboard-metrics", async () => {
     const cpu = await query('sum by (name) (rate(container_cpu_usage_seconds_total{name=~"collector-.+"}[5m])) * 100');
