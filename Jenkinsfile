@@ -23,7 +23,7 @@ pipeline {
     LISTING_URL = 'http://listing-service:3002'
     NOTIFICATION_URL = 'http://notification-service:3003'
     KEYCLOAK_URL = 'http://keycloak:8080'
-    FRONTEND_URL = 'http://web'
+    FRONTEND_URL = 'http://web:8080'
   }
 
   stages {
@@ -51,7 +51,7 @@ pipeline {
 
     stage('Install dependencies') {
       steps {
-        sh 'npm ci'
+        sh 'npm ci --ignore-scripts'
       }
     }
 

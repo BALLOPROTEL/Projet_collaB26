@@ -22,6 +22,9 @@ jobs:
       pipelineJob('collector-shop') {
         description('Pipeline Jenkins de démonstration pour Collector.shop')
         quietPeriod(0)
+        parameters {
+          booleanParam('DEMO_FAILURE', false, 'Déclencher volontairement un échec pour la démonstration')
+        }
         definition {
           cpsScm {
             scm {
