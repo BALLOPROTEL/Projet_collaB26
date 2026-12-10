@@ -27,7 +27,7 @@ Les deux fournisseurs doivent donner les six mêmes résultats. Les refus d'un j
 - Audience commune de démonstration : `https://collector-shop.example/identity-demo` (identifiant logique, pas un site à héberger).
 - Aucun token, mot de passe, code d'autorisation ou secret ne doit être publié, conservé dans les preuves ou collé dans le chat. Seuls domaines publics, client IDs, résultats HTTP et horodatages peuvent servir à la recette.
 
-Keycloak représente les droits via `realm_access.roles` ; Auth0 via `permissions` attribuées aux rôles. L'adaptateur normalise ces droits en une décision commune : utilisateur authentifié pour /account, ADMIN (ou permission read:admin attribuée au rôle ADMIN) pour /admin. Ne pas confondre rôle, permission et scope. Les comptes USER et ADMIN sont créés dans chaque IdP, pas codés en dur dans l'API.
+Keycloak représente les droits via `realm_access.roles` ; Auth0 via `permissions` attribuées aux rôles. L'adaptateur normalise ces droits en une décision commune : USER ou ADMIN (permission read:account pour Auth0) pour /account, ADMIN (ou read:admin en plus de read:account pour Auth0) pour /admin. Un compte authentifié sans droit reçoit 403. Ne pas confondre rôle, permission et scope. Les comptes USER et ADMIN sont créés dans chaque IdP, pas codés en dur dans l'API.
 
 ## A — Préparer Auth0 (action sur le poste de l'équipe)
 
@@ -41,7 +41,7 @@ Keycloak représente les droits via `realm_access.roles` ; Auth0 via `permission
 
 Références fournisseur : [Authorization Code avec PKCE](https://auth0.com/docs/get-started/authentication-and-authorization-flow/authorization-code-flow-with-pkce), [RBAC et permissions dans l'access token](https://support.auth0.com/center/s/article/Adding-RBAC-Permissions-to-Access-Tokens), [permissions des rôles](https://auth0.com/docs/manage-users/access-control/configure-core-rbac/roles/add-permissions-to-roles).
 
-## B — Implémenter et tester le démonstrateur (à faire)
+## B — Implémenter et tester le démonstrateur
 
 - [ ] Environnement Keycloak de comparaison isolé (realm, client, audience, deux utilisateurs).
 - [ ] Client PKCE avec callback sécurisé, sans journalisation des tokens.
@@ -65,3 +65,38 @@ La recette Jenkins #3/#4 a déjà démontré USER autorisé et refusé, ADMIN au
 ### Décision finale du Lead Dev — 10/12/2026
 
 Après relecture des consignes CESI, p. 2/4 ([source](https://drive.google.com/file/d/13rOPF9HDmj9V7rje1Bh1Ll1_0Rf3Qti7/view)), le Lead Dev confirme la démonstration comparative réelle Keycloak/Auth0. Cette décision supersède l'abandon temporaire d'Auth0. Auth0 ne sera jamais intégré au prototype Collector.shop : uniquement un démonstrateur indépendant, comptes fictifs, aucun secret versionné, aucun abonnement payant sans accord. Keycloak demeure l'unique IdP applicatif. La preuve Auth0 reste à produire.
+
+
+## Exécution locale — FINAL-04C-C
+
+Lancer depuis Git Bash à la racine du dépôt, après fusion et CI verte. Node >=20, Docker Desktop. Le script utilise la version de jose déjà verrouillée dans le projet ; aucun SDK Auth0 supplémentaire. Le serveur écoute uniquement 127.0.0.1:8765. Le flux utilise des codes PKCE à usage unique, validation state et échange serveur, puis appelle réellement les deux ressources HTTP ; les jetons ne sont ni affichés ni persistés. Le compte choisi dans l'IdP, non le bouton de profil, détermine les autorisations. Un résultat inattendu est marqué FAIL. Les deux providers sont exécutés séparément pour garder un issuer et un ensemble JWKS explicites.
+
+### Keycloak isolé
+
+```bash
+npm ci --ignore-scripts
+read -rsp 'Mot de passe USER fictif : ' IDENTITY_DEMO_USER_PASSWORD; echo
+read -rsp 'Mot de passe ADMIN fictif : ' IDENTITY_DEMO_ADMIN_PASSWORD; echo
+export IDENTITY_DEMO_USER_PASSWORD IDENTITY_DEMO_ADMIN_PASSWORD
+docker compose -f compose.identity-demo.yaml up -d
+# Vérifier le démarrage avant de se connecter
+curl -f http://127.0.0.1:8086/realms/collector-identity-demo/.well-known/openid-configuration
+npm run identity:demo -- keycloak
+```
+
+Ouvrir http://127.0.0.1:8765/ ; cliquer Anonyme, puis Connexion USER (demo-user) puis ADMIN (demo-admin), revenir à la page d'accueil entre les deux. Les mots de passe locaux ne doivent pas être réutilisés ailleurs ; le conteneur de démo reçoit ces deux valeurs par variables d'environnement, accessibles aux administrateurs Docker. Les variables de substitution du realm sont documentées dans https://www.keycloak.org/server/importExport. Après la recette, Ctrl+C pour arrêter le serveur, puis `docker compose -f compose.identity-demo.yaml down` et `unset IDENTITY_DEMO_USER_PASSWORD IDENTITY_DEMO_ADMIN_PASSWORD`. Le realm et le port sont distincts du prototype ; ne pas lancer down sur son compose habituel.
+
+### Auth0
+
+```bash
+export AUTH0_DOMAIN='domaine-du-tenant.auth0.com'
+export AUTH0_CLIENT_ID='client-id-public-de-l-application-native'
+npm run identity:demo -- auth0
+```
+
+Même URL locale et mêmes trois profils ; utiliser les comptes fictifs créés dans le tableau de bord. Si Auth0 présente une confirmation de callback loopback, confirmer uniquement la destination 127.0.0.1:8765 (ne pas désactiver la protection). L'application doit autoriser l'API personnalisée et le flux Authorization Code + PKCE, avec RBAC et permissions dans l'access token. Ne pas utiliser le client machine-to-machine de test ni son secret. Le serveur refuse les jetons destinés à une autre audience, émis par un autre issuer, expirés, altérés ou émis pour un autre client. Les tests de ces cas utilisent des fixtures RSA locales : ils prouvent le comportement du vérificateur, pas une connexion réelle Auth0. Le tableau des six statuts par IdP devra être rempli à partir des résultats réels, pas des valeurs attendues.
+
+
+### Incident CI initial — contrôle Host
+
+Le run 48625493564 du SHA 74e0dee a réussi 29 tests sur 30. Le client fetch de Node normalisait l'en-tête Host, donc le test de refus ne transmettait pas réellement la valeur hostile. Une reproduction locale sous Node 22.16.0 a confirmé : fetch transmet le Host de l'URL (200) ; node:http transmet le Host explicite (400). Le test utilise désormais node:http avec cas nominal, Host inattendu et cible absolue d'une autre origine. La protection serveur reste inchangée. Ajout du callback sans code comme cas négatif. Attendre la nouvelle CI avant de certifier la correction.
