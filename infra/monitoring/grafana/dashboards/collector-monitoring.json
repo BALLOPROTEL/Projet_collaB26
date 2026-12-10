@@ -21,7 +21,7 @@
                    {
                        "id":  1,
                        "type":  "stat",
-                       "title":  "DisponibilitÃ© des services",
+                       "title":  "Disponibilité des services",
                        "datasource":  {
                                           "type":  "prometheus",
                                           "uid":  "prometheus"
@@ -205,7 +205,7 @@
                    {
                        "id":  4,
                        "type":  "timeseries",
-                       "title":  "Temps de rÃ©ponse des services",
+                       "title":  "Temps de réponse des services",
                        "description":  "DurÃ©e des sondes HTTP Blackbox Exporter.",
                        "datasource":  {
                                           "type":  "prometheus",
@@ -260,7 +260,7 @@
                    {
                        "id":  5,
                        "type":  "alertlist",
-                       "title":  "Ã‰tat des alertes Collector.shop",
+                       "title":  "État des alertes Collector.shop",
                        "gridPos":  {
                                        "h":  9,
                                        "w":  12,

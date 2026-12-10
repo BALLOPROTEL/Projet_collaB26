@@ -1,0 +1,72 @@
+name: Collector.shop Monitoring recipe
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/monitoring-recipe.yml'
+      - 'compose.yaml'
+      - 'compose.monitoring.yaml'
+      - 'infra/monitoring/**'
+      - 'scripts/test-monitoring.mjs'
+      - 'apps/web/Dockerfile'
+      - 'services/**'
+      - 'infra/keycloak/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collector-monitoring-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  monitoring-recipe:
+    name: Monitoring probes, metrics, alert and recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      MONITORING_RECIPE_ISOLATED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate monitoring configuration
+        run: |
+          set -euo pipefail
+          mkdir -p monitoring-evidence
+          jq empty infra/monitoring/grafana/dashboards/collector-monitoring.json
+          node --check scripts/test-monitoring.mjs
+          docker compose -f compose.yaml -f compose.monitoring.yaml config -q
+          docker compose -f compose.yaml -f compose.monitoring.yaml run --rm --no-deps --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
+      - name: Prepare ephemeral Grafana credential
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "MONITORING_GRAFANA_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Start isolated application and monitoring stack
+        run: docker compose -f compose.yaml -f compose.monitoring.yaml up -d --build --wait --wait-timeout 240
+      - name: Verify actual monitoring and simulate isolated incident
+        run: node scripts/test-monitoring.mjs
+      - name: Collect diagnostic evidence
+        if: always()
+        run: |
+          mkdir -p monitoring-evidence
+          docker compose -f compose.yaml -f compose.monitoring.yaml ps -a > monitoring-evidence/compose-ps.txt 2>&1 || true
+          docker compose -f compose.yaml -f compose.monitoring.yaml logs --no-color --tail=100 prometheus grafana blackbox cadvisor catalog-service > monitoring-evidence/monitoring.log 2>&1 || true
+          docker compose -f compose.yaml -f compose.monitoring.yaml images > monitoring-evidence/images.txt 2>&1 || true
+      - name: Upload monitoring evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitoring-recipe-evidence
+          path: monitoring-evidence/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Clean isolated runner stack
+        if: always()
+        run: docker compose -f compose.yaml -f compose.monitoring.yaml down -v --remove-orphans

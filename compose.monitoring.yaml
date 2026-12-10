@@ -13,6 +13,8 @@ services:
     image: grafana/grafana:latest
     container_name: collector-grafana
     restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${MONITORING_GRAFANA_ADMIN_PASSWORD:-admin}
     ports:
       - "127.0.0.1:3004:3000"
     volumes:

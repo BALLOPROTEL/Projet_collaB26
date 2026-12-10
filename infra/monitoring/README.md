@@ -160,17 +160,27 @@ des permissions, des accès et de la configuration réseau.
 - [x] Collecte CPU et RAM
 - [x] Provisionnement automatique du dashboard
 - [x] Provisionnement automatique des alertes
-- [ ] Simulation d'une panne
-- [ ] Validation du déclenchement des alertes
+- [ ] Simulation d'une panne — recette CI dédiée à exécuter
+- [ ] Validation du déclenchement et du retour à la normale — recette CI dédiée à exécuter
 - [ ] Configuration des notifications externes
-- [ ] Validation sur un environnement vierge
+- [ ] Validation sur un environnement vierge — runner GitHub Actions dédié
 
 ## 14. Perspectives d'évolution
 
 - Centralisation des logs avec Loki
 - Alertes sur les seuils CPU et RAM
 - Intégration de notifications externes
-- Intégration au pipeline CI/CD
+- Industrialisation de la supervision au-delà de la recette CI dédiée
 - Supervision des bases de données
 - Supervision de RabbitMQ et Redis
 - Adaptation à un environnement Kubernetes
+
+## 15. Recette automatisée FINAL-03
+
+Le workflow `.github/workflows/monitoring-recipe.yml` démarre une stack Compose neuve sur un runner isolé. Il vérifie les six sondes HTTP (dont `web:8080`), le dashboard provisionné, les métriques CPU et RAM cAdvisor, et la règle Grafana réelle. Il arrête uniquement Catalog Service sur ce runner, attend `probe_success=0` puis une instance d'alerte firing pour ce service, redémarre le service et exige le retour des six sondes à UP et de la règle à l'état normal. Les réponses d'API et journaux sont conservés dans l'artifact `monitoring-recipe-evidence` même en cas d'échec. Le nettoyage est limité au runner jetable. Aucun arrêt de service sur un environnement partagé ou de production.
+
+La configuration locale Grafana conserve son identifiant de démonstration ; définir `MONITORING_GRAFANA_ADMIN_PASSWORD` avant le premier démarrage pour remplacer le mot de passe initial. La CI génère un mot de passe éphémère, non committé. Les interfaces restent accessibles uniquement sur localhost.
+
+L'alerte est une alerte Grafana, pas une notification externe. Les sondes vérifient le code HTTP 200 : elles ne suffisent pas à détecter toutes les dégradations de Redis ou RabbitMQ. Les métriques CPU/RAM proviennent de cAdvisor ; la latence des sondes n'est pas une mesure de latence métier. Les images `latest` et les privilèges cAdvisor sont des limites du prototype local. Le monitoring n'est pas déployé dans Kind.
+
+La validation finale doit être renseignée dans l'issue #21 après exécution réelle sur le SHA concerné ; la présence du workflow ne constitue pas un résultat PASS.

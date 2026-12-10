@@ -20,7 +20,7 @@ scrape_configs:
           - http://listing-service:3002/health
           - http://notification-service:3003/health
           - http://keycloak:8080/realms/collector/.well-known/openid-configuration
-          - http://web:80/
+          - http://web:8080/
 
     relabel_configs:
       - source_labels: [__address__]
