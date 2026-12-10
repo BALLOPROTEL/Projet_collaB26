@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           # Candidate B: test only scoped major overrides in c8's development chain.
           # npm generates the lockfile; no hand-edited integrity or runtime dependency.
-          npm pkg set 'overrides.c8.test-exclude.glob=15.0.3' 'overrides.c8.test-exclude.minimatch=11.0.12'
+          npm pkg set 'overrides.c8.test-exclude.glob=15.0.3' 'overrides.c8.test-exclude.minimatch=11.0.12' 'engines.node=^20.19.0 || ^22.12.0 || >=23'
           npm install --package-lock-only --ignore-scripts --no-audit --save-dev --save-exact c8@12.0.0
           cp package.json package-lock.json npm-probe-evidence/candidate/
           npm ci --ignore-scripts --engine-strict
@@ -157,7 +157,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: npm-coverage-probe-51-candidate-b-compatibility
+          name: npm-coverage-probe-51-final-candidate
           path: npm-probe-evidence/
           retention-days: 7
           if-no-files-found: error
