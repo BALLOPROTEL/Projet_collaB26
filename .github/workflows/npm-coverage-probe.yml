@@ -35,7 +35,7 @@ jobs:
           node --version > npm-probe-evidence/node-version.txt
           npm --version > npm-probe-evidence/npm-version.txt
           git rev-parse HEAD > npm-probe-evidence/checkout-sha.txt
-          for package in c8@12.0.0 test-exclude@8 glob minimatch; do
+          for package in c8 c8@12.0.0 test-exclude test-exclude@8 glob@15.0.3 minimatch@11.0.12; do
             npm view "$package" version engines dependencies --json \
               > "npm-probe-evidence/registry/$package.json"
           done
@@ -60,6 +60,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Candidate B: test only scoped major overrides in c8's development chain.
+          # npm generates the lockfile; no hand-edited integrity or runtime dependency.
+          npm pkg set 'overrides.c8.test-exclude.glob=15.0.3' 'overrides.c8.test-exclude.minimatch=11.0.12'
           npm install --package-lock-only --ignore-scripts --no-audit --save-dev --save-exact c8@12.0.0
           cp package.json package-lock.json npm-probe-evidence/candidate/
           npm ci --ignore-scripts --engine-strict
@@ -121,7 +124,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: npm-coverage-probe-51
+          name: npm-coverage-probe-51-candidate-b
           path: npm-probe-evidence/
           retention-days: 7
           if-no-files-found: error
