@@ -245,7 +245,12 @@ test("USER publie une photo qui reste visible dans le catalogue public", async (
   await page.getByRole("button", { name: "Publier l'annonce" }).click();
   const response = await publication;
   expect(response.status(), "Réponse de la publication : " + await response.text()).toBe(201);
-  expect((await response.json()).photoUrl).toMatch(/\/api\/listings\/\d+\/photo$/);
+  expect(response.headers()["cache-control"]).toBe("no-store");
+  const { photoUrl } = await response.json();
+  expect(photoUrl).toMatch(/\/api\/listings\/\d+\/photo$/);
+  const publicPhoto = await page.request.get(new URL(photoUrl, process.env.E2E_API_URL ?? "http://localhost:3000").href);
+  expect(publicPhoto.status()).toBe(200);
+  expect(publicPhoto.headers()["cache-control"]).toBe("public, max-age=3600");
   const card = page.locator("article.card").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
   await expect(card.locator("img")).toBeVisible({ timeout: 20_000 });
   await expect(card.locator("img")).toHaveAttribute("src", /\/api\/listings\/\d+\/photo$/);

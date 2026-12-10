@@ -2,6 +2,7 @@ import "dotenv/config";
 import cors from "cors";
 import express from "express";
 import crypto from "node:crypto";
+import { noStore } from "../../shared/http-cache.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -11,6 +12,8 @@ const listingUrl = process.env.LISTING_SERVICE_URL ?? "http://localhost:3002";
 const corsOrigin = process.env.CORS_ORIGIN ?? "http://localhost:5173";
 
 app.use(cors({ origin: corsOrigin }));
+app.get(["/api/me", "/api/admin/stats"], noStore);
+app.post("/api/listings", noStore);
 app.use(express.json());
 
 function headersFor(req) {
