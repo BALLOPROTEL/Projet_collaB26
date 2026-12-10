@@ -1,0 +1,127 @@
+name: EXPERIMENT — npm coverage dependency probe (#51)
+
+# Temporary, draft-only evidence collector. Not for merge into main.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/npm-coverage-probe.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-coverage-probe-51
+  cancel-in-progress: true
+
+jobs:
+  npm-probe:
+    if: github.head_ref == 'experiment/npm-coverage-probe-51' && github.event.pull_request.head.repo.full_name == github.repository
+    name: Compare c8 baseline and candidate on Node 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Record registry metadata and baseline lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p npm-probe-evidence/{baseline,candidate,registry}
+          node --version > npm-probe-evidence/node-version.txt
+          npm --version > npm-probe-evidence/npm-version.txt
+          git rev-parse HEAD > npm-probe-evidence/checkout-sha.txt
+          for package in c8@12.0.0 test-exclude@8 glob minimatch; do
+            npm view "$package" version engines dependencies --json \
+              > "npm-probe-evidence/registry/$package.json"
+          done
+          cp package.json package-lock.json npm-probe-evidence/baseline/
+      - name: Install and test baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npm ls c8 test-exclude glob minimatch --all --json > npm-probe-evidence/baseline/tree.json
+          npm run test:coverage | tee npm-probe-evidence/baseline/tests.txt
+          test -s coverage/lcov.info
+          cp coverage/lcov.info npm-probe-evidence/baseline/lcov.info
+          for scope in all production; do
+            status=0
+            args=()
+            if [ "$scope" = production ]; then args+=(--omit=dev); fi
+            npm audit --json "${args[@]}" > "npm-probe-evidence/baseline/audit-$scope.json" || status=$?
+            printf '%s\n' "$status" > "npm-probe-evidence/baseline/audit-$scope.exit"
+          done
+      - name: Resolve c8 candidate using npm
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --package-lock-only --ignore-scripts --no-audit --save-dev --save-exact c8@12.0.0
+          cp package.json package-lock.json npm-probe-evidence/candidate/
+          npm ci --ignore-scripts --engine-strict
+          npm ls c8 test-exclude glob minimatch --all --json > npm-probe-evidence/candidate/tree.json
+          for scope in all production; do
+            status=0
+            args=()
+            if [ "$scope" = production ]; then args+=(--omit=dev); fi
+            npm audit --json "${args[@]}" > "npm-probe-evidence/candidate/audit-$scope.json" || status=$?
+            printf '%s\n' "$status" > "npm-probe-evidence/candidate/audit-$scope.exit"
+          done
+      - name: Test candidate with unchanged test and coverage commands
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf coverage
+          npm run lint
+          npm run test:coverage | tee npm-probe-evidence/candidate/tests.txt
+          test -s coverage/lcov.info
+          cp coverage/lcov.info npm-probe-evidence/candidate/lcov.info
+          npm run build
+      - name: Compare actual resolved graph, audit and LCOV
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS' | tee npm-probe-evidence/comparison.json
+          import { readFileSync } from 'node:fs';
+          const dir = 'npm-probe-evidence';
+          const read = p => readFileSync(dir + '/' + p, 'utf8');
+          const json = p => JSON.parse(read(p));
+          function lcov(stage) {
+            const files = Object.fromEntries(read(stage + '/lcov.info').split('end_of_record').map(record => {
+              const name = record.match(/^SF:(.+)$/m)?.[1];
+              const metrics = Object.fromEntries(['LF','LH','BRF','BRH','FNF','FNH'].map(key => [key, Number(record.match(new RegExp('^' + key + ':(\\d+)$','m'))?.[1] ?? 0)]));
+              return [name, metrics];
+            }).filter(([name]) => name));
+            return files;
+          }
+          function audit(stage, scope) {
+            const result = json(stage + '/audit-' + scope + '.json');
+            if (result.error || !result.metadata?.vulnerabilities) throw new Error('npm audit did not return valid results: ' + stage + '/' + scope);
+            return result.metadata.vulnerabilities;
+          }
+          function graph(stage) {
+            const lock = json(stage + '/package-lock.json');
+            return Object.entries(lock.packages).filter(([name]) => /(^|\/)(c8|test-exclude|glob|minimatch)$/.test(name)).map(([name,value]) => ({ name, version: value.version, dev: value.dev ?? false, engines: value.engines }));
+          }
+          const baseline = lcov('baseline');
+          const candidate = lcov('candidate');
+          const missingFiles = Object.keys(baseline).filter(name => !(name in candidate));
+          const changedCoverage = Object.keys(baseline).filter(name => name in candidate && JSON.stringify(baseline[name]) !== JSON.stringify(candidate[name])).map(name => ({ name, before: baseline[name], after: candidate[name] }));
+          const count = stage => [...read(stage + '/tests.txt').matchAll(/^# tests (\d+)$/gm)].reduce((sum,m) => sum + Number(m[1]),0);
+          const result = { baseline: { audit: audit('baseline','all'), production: audit('baseline','production'), graph: graph('baseline'), files: Object.keys(baseline).length, tests: count('baseline') }, candidate: { audit: audit('candidate','all'), production: audit('candidate','production'), graph: graph('candidate'), files: Object.keys(candidate).length, tests: count('candidate') }, missingFiles, changedCoverage };
+          console.log(JSON.stringify(result,null,2));
+          if (missingFiles.length || changedCoverage.length || result.baseline.tests !== result.candidate.tests) process.exitCode = 1;
+          if (result.candidate.audit.total !== 0 || result.candidate.production.total !== 0) process.exitCode = 1;
+          JS
+      - name: Upload evidence and npm-generated candidate files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-coverage-probe-51
+          path: npm-probe-evidence/
+          retention-days: 7
+          if-no-files-found: error
