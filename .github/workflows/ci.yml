@@ -256,6 +256,28 @@ jobs:
               --output "/reports/${filename}-sbom.json" \
               "$image" || blocked=1
 
+            # Preserve a raw HIGH/CRITICAL report for Keycloak before applying
+            # the two existing, expiring exceptions. Scanner errors still block.
+            # Do not apply Keycloak's exceptions to any other image.
+            ignorefile=/dev/null
+            if [ "$image" = "collector-keycloak:demo" ]; then
+              docker run --rm \
+                -v /var/run/docker.sock:/var/run/docker.sock \
+                -v "$PWD/security-reports:/reports" \
+                -v collector-trivy-cache:/root/.cache/trivy \
+                "$TRIVY_IMAGE" image \
+                --image-src docker \
+                --ignorefile /dev/null \
+                --scanners vuln \
+                --severity HIGH,CRITICAL \
+                --exit-code 0 \
+                --format json \
+                --output "/reports/${filename}-unfiltered-vulnerabilities.json" \
+                "$image" || blocked=1
+              test -s "security-reports/${filename}-unfiltered-vulnerabilities.json" || blocked=1
+              ignorefile=/.trivyignore
+            fi
+
             docker run --rm \
               -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$PWD/security-reports:/reports" \
@@ -263,7 +285,7 @@ jobs:
               -v collector-trivy-cache:/root/.cache/trivy \
               "$TRIVY_IMAGE" image \
               --image-src docker \
-              --ignorefile /.trivyignore \
+              --ignorefile "$ignorefile" \
               --scanners vuln \
               --severity HIGH,CRITICAL \
               --exit-code 1 \
