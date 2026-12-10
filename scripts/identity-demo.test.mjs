@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { get as httpGet } from "node:http";
 import { test, before } from "node:test";
 import { generateKeyPair, exportJWK, createLocalJWKSet, SignJWT } from "jose";
 import { getConfig, createVerifier, authorizeRequest, buildAuthorization, createDemoServer } from "./identity-demo.mjs";
@@ -113,7 +114,20 @@ test("serveur HTTP : routes réelles, état PKCE à usage unique et résultats s
   assert.equal((await get("/result")).status, 404);
   assert.equal((await get("/missing")).status, 404);
   assert.equal((await get("/", { method: "POST" })).status, 405);
-  assert.equal((await get("/", { headers: { Host: "untrusted.example" } })).status, 400);
+  // fetch normalise Host : utiliser le client HTTP bas niveau pour le test de sécurité.
+  const rawStatus = (path, host) => new Promise((resolve, reject) => {
+    const req = httpGet(config.origin, { path, headers: { Host: host }, timeout: 5000 }, res => {
+      res.resume();
+      res.once("end", () => resolve(res.statusCode));
+      res.once("error", reject);
+    });
+    req.once("error", reject);
+    req.once("timeout", () => req.destroy(new Error("Fixture HTTP timeout")));
+  });
+  const expectedHost = new URL(config.origin).host;
+  assert.equal(await rawStatus("/", expectedHost), 200);
+  assert.equal(await rawStatus("/", "untrusted.example"), 400);
+  assert.equal(await rawStatus("https://untrusted.example/", expectedHost), 400);
   assert.equal((await get("/account")).status, 401);
   assert.equal((await get("/admin")).status, 401);
   assert.equal((await get("/anonymous")).status, 200);
@@ -132,6 +146,8 @@ test("serveur HTTP : routes réelles, état PKCE à usage unique et résultats s
   assert.match(await (await get("/result")).text(), /USER \| FAIL/);
   state = await start("/login/user");
   assert.equal((await get("/callback?state=" + state + "&error=access_denied")).status, 400);
+  state = await start("/login/user");
+  assert.equal((await get("/callback?state=" + state)).status, 400);
   state = await start("/login/user");
   clock += 300001;
   assert.equal((await callback(state)).status, 400);

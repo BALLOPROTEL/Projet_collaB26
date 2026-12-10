@@ -95,3 +95,8 @@ npm run identity:demo -- auth0
 ```
 
 Même URL locale et mêmes trois profils ; utiliser les comptes fictifs créés dans le tableau de bord. Si Auth0 présente une confirmation de callback loopback, confirmer uniquement la destination 127.0.0.1:8765 (ne pas désactiver la protection). L'application doit autoriser l'API personnalisée et le flux Authorization Code + PKCE, avec RBAC et permissions dans l'access token. Ne pas utiliser le client machine-to-machine de test ni son secret. Le serveur refuse les jetons destinés à une autre audience, émis par un autre issuer, expirés, altérés ou émis pour un autre client. Les tests de ces cas utilisent des fixtures RSA locales : ils prouvent le comportement du vérificateur, pas une connexion réelle Auth0. Le tableau des six statuts par IdP devra être rempli à partir des résultats réels, pas des valeurs attendues.
+
+
+### Incident CI initial — contrôle Host
+
+Le run 48625493564 du SHA 74e0dee a réussi 29 tests sur 30. Le client fetch de Node normalisait l'en-tête Host, donc le test de refus ne transmettait pas réellement la valeur hostile. Une reproduction locale sous Node 22.16.0 a confirmé : fetch transmet le Host de l'URL (200) ; node:http transmet le Host explicite (400). Le test utilise désormais node:http avec cas nominal, Host inattendu et cible absolue d'une autre origine. La protection serveur reste inchangée. Ajout du callback sans code comme cas négatif. Attendre la nouvelle CI avant de certifier la correction.
