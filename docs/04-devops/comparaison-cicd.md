@@ -88,3 +88,8 @@ Le pipeline devra exécuter, dans le même ordre logique :
 - les étapes sont visibles et compréhensibles pendant la soutenance ;
 - les deux solutions exécutent un scénario comparable ;
 - l'équipe peut expliquer les écarts d'exploitation, de maintenance et d'intégration.
+
+
+## Résultats observés le 10/12/2026
+
+[Preuves de certification](preuves-cicd-2026-12-10.md) : Jenkins #3 SUCCESS et #4 échec volontaire après la recette distribuée, même SHA e6d7284. GitHub Actions nominal vert au même SHA et paire rouge/verte historique au SHA b78f016. Le noyau commun est démontré ; GitHub Actions ajoute E2E, performance et scans spécifiques, non revendiqués pour Jenkins. Le défaut Buildx du build #2 illustre la maintenance du serveur et des plugins à la charge de l'équipe. Jenkins utilise SonarCloud avec LCOV et gate bloquant, sans serveur SonarQube local requis.

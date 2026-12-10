@@ -158,3 +158,7 @@ Pour la suite du prototype Collector.shop :
 **Solution proposée : Keycloak**, sous réserve de validation collective lors de la revue d'architecture.
 
 Motif principal : la solution est bien adaptée à une démonstration locale, donne de la visibilité sur la gestion des rôles et permet à l'équipe de maîtriser le fonctionnement de l'identité pendant la soutenance.
+
+## FINAL-04C — scénario opérationnel
+
+Voir [le guide de préparation et de recette](demo-identite-comparee.md). La démonstration utilisera une API commune isolée, un client PKCE et deux vrais fournisseurs. Keycloak reste le choix du prototype. Le scénario Auth0 réel n'est pas encore exécuté ; les critères d'acceptation restent ouverts dans #3.
