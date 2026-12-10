@@ -1,12 +1,12 @@
 # Politique de sécurité — Collector.shop
 
-**Responsable : Oumou — Sécurité | Issue : #5 | Version : 1.0 | Statut : proposition soumise à revue**
+**Responsable : Oumou — Sécurité | Issue : #22 | Version : 1.1 | Statut : actualisation soumise à revue d'Oumou et de l'équipe**
 
 ## 1. Objectif et périmètre
 
 Collector.shop est une marketplace C2C d'objets de collection. La politique protège les utilisateurs, les annonces, les données, les services et la chaîne de livraison. Elle s'applique au prototype microservices et aux fonctionnalités métier cibles. Elle repose sur la confidentialité, l'intégrité, la disponibilité, la traçabilité, le moindre privilège et la défense en profondeur.
 
-**État de référence :** revue documentaire et statique de la branche `main` (commit `111e511cde166e38e1a6c098f7aca8c40a59d695`, 02/12/2026). Un contrôle observé dans le code n'est pas une preuve de réussite à l'exécution. Les contrôles cibles sont à vérifier ou à implémenter.
+**État de référence :** `main@02f2f56da2d81d76f44af2cc8c1892ae505e49a3` (10/12/2026), CI [48634541859](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48634541859) réussie. La revue initiale du 02/12 reste historique dans Git. Le [bilan DevSecOps](controles-devsecops.md) distingue les preuves d'exécution, la lecture statique et les exigences cibles. Cette politique s'applique au prototype pédagogique isolé ; aucune autorisation de mise en production ni validation d'Oumou n'est présumée.
 
 ## 2. Axes de sécurité
 
@@ -28,19 +28,19 @@ Collector.shop est une marketplace C2C d'objets de collection. La politique prot
 | A02 | API Gateway (Node/Express) | Routage, jetons | Critique | Seydou | CORS configuré, transfert du JWT et ID de corrélation ; limitation débit et délais cibles |
 | A03 | Keycloak, realm collector | Comptes, rôles | Critique | Oumou / Nouhaila | USER/ADMIN, PKCE S256 ; mode développement, MFA cible |
 | A04 | Catalog Service | Projection publique du catalogue | Élevée | Seydou | Base dédiée ; validation des événements et disponibilité |
-| A05 | Listing Service | Annonces, identité vendeur | Critique | Seydou | JWT/JWKS, requêtes paramétrées et rôle ADMIN observés ; audience JWT à renforcer |
+| A05 | Listing Service | Annonces, identité vendeur | Critique | Seydou | JWT/JWKS, requêtes paramétrées et rôle ADMIN observés ; audience JWT non explicitement vérifiée (R16) |
 | A06 | Notification Service | Notifications de démonstration | Élevée | Seydou | Consommateur RabbitMQ ; limiter données et logs |
 | A07 | Catalog DB, PostgreSQL 16 Alpine | Catalogue | Élevée | Nouhaila | Comptes dédiés, sauvegardes, ports privés cibles |
 | A08 | Listing DB, PostgreSQL 16 Alpine | Annonces | Critique | Nouhaila | Base séparée ; sauvegardes et accès restreints |
 | A09 | RabbitMQ 4 management Alpine | Événements listing.created | Critique | Nouhaila | ACL par service, TLS, limitation de l'administration |
 | A10 | Redis 7 Alpine | Cache catalogue | Élevée | Nouhaila | Connexion interne ; ACL, TTL et isolation à valider |
 | A11 | Docker Compose | Exécution locale, volumes | Critique | Nouhaila | Healthchecks présents ; durcissement et scan images |
-| A12 | GitLab / GitLab Runner | Code, builds, secrets CI | Critique | Nouhaila | npm audit présent ; isolation Runner, protection des branches |
+| A12 | GitHub Actions / runners ; Jenkins local | Code, builds, secrets CI | Critique | Nouhaila | Scans GitHub Actions exécutés ; main protégé ; isolation Jenkins et droits à revoir |
 | A13 | Kubernetes / Kind | Orchestration cible | Critique | Yvan / Nouhaila | À démontrer ; RBAC, NetworkPolicy si CNI compatible, pods non privilégiés |
 | A14 | Monolithe historique apps/api | Code et dépendances historiques | Modérée | Seydou | Inventorier et scanner tant qu'il reste au dépôt |
 | A15 | Paiement, chat, modération, fraude | Transactions et échanges privés | Critique | Roger / Seydou | Fonctionnalités cibles, non démontrées dans le prototype actuel |
 
-Les tags d'images ci-dessus proviennent de `compose.yaml` ; versions exactes des dépendances à relever depuis les lockfiles, digest des images et SBOM. Ajouter pour chaque actif : environnement, version/digest, propriétaire, exposition, dépendances, données, date de revue et statut. Mise à jour à chaque MR modifiant l'architecture et revue mensuelle proposée.
+Les tags d'images ci-dessus proviennent de `compose.yaml` ; versions exactes des dépendances à relever depuis les lockfiles, digest des images et SBOM. Ajouter pour chaque actif : environnement, version/digest, propriétaire, exposition, dépendances, données, date de revue et statut. Mise à jour à chaque PR modifiant l'architecture et revue mensuelle proposée.
 
 ## 4. Architecture et frontières de confiance
 
@@ -95,7 +95,7 @@ Le prototype publie actuellement les annonces après création via l'événement
 
 ## 7. Supervision des applications et infrastructures
 
-Les healthchecks Docker et endpoints `/health` existants sont une première base. Le Gateway agrège Catalog et Listing ; compléter la visibilité sur Notification, RabbitMQ, Redis et Keycloak. Solution cible : Prometheus (métriques), Grafana (tableaux de bord), Loki + collecteur (journaux), Alertmanager (alertes).
+Les healthchecks Docker et endpoints `/health` existants sont une première base. Le Gateway agrège Catalog et Listing ; compléter la visibilité sur Notification, RabbitMQ, Redis et Keycloak. Stack de démonstration documentée : Prometheus, Grafana, Blackbox Exporter, cAdvisor, Grafana Alerting (voir [monitoring](../../infra/monitoring/README.md)). La collecte et l'alerte de disponibilité sont distinctes d'une supervision de sécurité complète. Loki, collecte centralisée des événements de sécurité et notifications externes restent des cibles ; leur exécution n'est pas certifiée ici.
 
 | Source | Indicateur | Seuil initial proposé | Réponse |
 |---|---|---|---|
@@ -106,7 +106,7 @@ Les healthchecks Docker et endpoints `/health` existants sont une première base
 | Redis | Disponibilité, erreurs, cache hit rate | Erreurs persistantes 5 min | Vérifier cache, dégradation contrôlée |
 | PostgreSQL | Connexions, disque | Disque >85 % | Capacité, sauvegardes |
 | Docker / Kind | CPU, mémoire, redémarrages | CPU >90 % / mémoire >85 % sur 5 min | Examiner charge et ressources |
-| GitLab | Scan obligatoire en échec | Immédiat | Ticket et blocage de livraison |
+| GitHub Actions | Scan obligatoire en échec | Immédiat | Ticket et blocage de livraison |
 
 Les seuils sont des hypothèses à calibrer. Propager un ID de corrélation fiable, journaliser horodatage, service, action, résultat et identifiant pseudonymisé si nécessaire. Restreindre l'accès, définir la durée de conservation, ne jamais journaliser jetons, mots de passe, données bancaires ou contenu privé inutile.
 
@@ -163,7 +163,7 @@ flowchart LR
 | Indicateur | Objectif proposé | Cadence |
 |---|---|---|
 | Vulnérabilités critiques non traitées | 0 à la livraison | Chaque pipeline |
-| Secrets réels exposés non révoqués | 0 | Chaque MR |
+| Secrets réels exposés non révoqués | 0 | Chaque PR |
 | Couverture des scans obligatoires | 100 % des pipelines concernés | Chaque sprint |
 | Actifs renseignés / inventoriés | 100 % | Mensuel et changement |
 | Temps de détection / correction | Mesurer puis réduire | Après incident / sprint |
@@ -174,10 +174,20 @@ Oumou pilote exigences, registre et analyse des résultats ; Nouhaila intègre C
 ## 10. Documents et références
 
 - [Matrice des risques](matrice-risques.md)
-- [Contrôles DevSecOps GitLab](controles-devsecops.md)
+- [Contrôles DevSecOps GitHub Actions](controles-devsecops.md)
 - [Architecture microservices](../03-architecture/architecture-technique-microservices.md)
 - [Cadrage fonctionnel](../01-product-owner/cadrage-collector-shop.md)
 - [Pipeline cible DevOps](../04-devops/pipeline-cible.md)
-- Référentiels de travail : [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [CNIL](https://www.cnil.fr/), [ANSSI](https://cyber.gouv.fr/), [GitLab Docs](https://docs.gitlab.com/).
+- Référentiels de travail : [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [CNIL](https://www.cnil.fr/), [ANSSI](https://cyber.gouv.fr/), [GitHub Actions](https://docs.github.com/actions).
 
-**Validation :** les dispositions sont proposées ; les tests et la revue commune avec DevOps restent nécessaires avant mise en production.
+**Validation :** revue Oumou/Nouhaila/Yvan/Roger et Lead Dev à consigner. Les exigences de production restent des cibles ; pas de mise en production autorisée.
+
+## 11. Décisions et risques résiduels — FINAL-05-B
+
+- GitHub Actions est le pipeline de référence ; Jenkins local est le démonstrateur comparatif (preuves #3/#4 au SHA historique e6d7284), GitLab CI est une archive. Keycloak demeure l'IdP unique du prototype ; Auth0 est limité au démonstrateur séparé, dont la recette 12/12 est documentée dans #45 (preuves complémentaires et validation sécurité encore attendues).
+- Ne pas confondre le contrôle d'audience du démonstrateur avec le prototype : `services/listing-service/src/auth.js` appelle `jwtVerify(token, jwks, { issuer })` sans option audience explicite. R16 reste ouvert : définir audience dédiée et tester rejet d'un JWT valide d'un autre client, avec recette nominale. À traiter avant toute exposition réelle ; ne pas assouplir le contrôle actuel.
+- Les deux CVE Keycloak (CVE-2026-91403 et CVE-2026-102554) ont des exceptions Trivy jusqu'au 31/01/2027. Leur portée actuelle est globale à toutes les images scannées ; #37 propose la limitation à Keycloak et un rapport non filtré. Leur correction effective et l'accord de l'équipe restent à vérifier. Les deux risques HTTP Sonar (#41) sont indépendants, limités au démonstrateur loopback à comptes fictifs, avec arrêt après usage et validation Oumou attendue. Aucune nouvelle exception accordée ici.
+- ZAP baseline local : avertissement 10049 (contenu potentiellement stockable/cacheable) à qualifier. Le scan passif et les tests existants ne certifient ni l'absence de vulnérabilité ni les fonctions métier cibles. Le registre conserve les risques sans réduire arbitrairement leurs scores.
+- En cas d'incident : signalement interne sans données sensibles, qualification par Oumou, confinement coordonné avec Nouhaila, correction et tests par Lead Dev, décision de reprise et retour d'expérience. Ne pas utiliser les comptes de démonstration hors environnement isolé.
+
+La livraison pédagogique exige les contrôles CI attendus verts, preuves datées et risques résiduels documentés ; l'exposition à des données réelles reste interdite tant que les risques critiques concernés ne sont pas traités et les protections cibles validées.
