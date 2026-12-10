@@ -56,7 +56,7 @@ jobs:
           test -s /tmp/collector-k8s.yaml
 
   quality:
-    name: Lint, unit tests, coverage, build & dependency audit
+    name: Lint, unit tests, build & dependency audit
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -204,7 +204,7 @@ jobs:
           if-no-files-found: error
 
   integration:
-    name: Microservices, Redis, Playwright & security
+    name: Microservices, Redis & Playwright
     needs: security
     runs-on: ubuntu-24.04
     timeout-minutes: 60
