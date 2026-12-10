@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.76.2
+  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0
 
 jobs:
   validate:
