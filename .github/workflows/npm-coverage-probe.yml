@@ -84,6 +84,39 @@ jobs:
           test -s coverage/lcov.info
           cp coverage/lcov.info npm-probe-evidence/candidate/lcov.info
           npm run build
+      - name: Verify include exclude and glob API compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=commonjs <<'JS' | tee npm-probe-evidence/filter-compatibility.txt
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const os = require('node:os');
+          const path = require('node:path');
+          const TestExclude = require('test-exclude');
+          const root = fs.mkdtempSync(path.join(os.tmpdir(), 'collector-coverage-filter-'));
+          (async () => {
+            try {
+              for (const relative of ['src/keep.js','src/nested/keep.mjs','src/skip.test.js','src/ignored/skip.js','src/ignored/restore.js','src/.hidden.js','src/notes.txt','node_modules/dependency/index.js','outside.js']) {
+                const file = path.join(root, relative);
+                fs.mkdirSync(path.dirname(file), { recursive: true });
+                fs.writeFileSync(file, '// fixture\n');
+              }
+              const config = {cwd:root, include:['src/**'], exclude:['**/*.test.js','src/ignored/**'], extension:['.js','.mjs'], excludeNodeModules:true};
+              for (const negated of [false,true]) {
+                const filter = new TestExclude({...config, exclude:[...config.exclude,...(negated?['!src/ignored/restore.js']:[])]});
+                const expected = ['src/.hidden.js','src/keep.js','src/nested/keep.mjs',...(negated?['src/ignored/restore.js']:[])].sort();
+                assert.deepEqual(filter.globSync(root).sort(),expected);
+                assert.deepEqual((await filter.glob(root)).sort(),expected);
+                for (const file of expected) assert.equal(filter.shouldInstrument(path.join(root,file)),true);
+                for (const file of ['src/skip.test.js','src/notes.txt','node_modules/dependency/index.js','outside.js','../outside.js']) assert.equal(filter.shouldInstrument(path.resolve(root,file)),false);
+                assert.equal(filter.shouldInstrument(path.join(root,'src/ignored/skip.js')),false);
+                assert.equal(filter.shouldInstrument(path.join(root,'src/ignored/restore.js')),negated);
+                console.log('PASS filter include/exclude, globSync, glob async, negation=' + negated);
+              }
+            } finally { fs.rmSync(root,{recursive:true,force:true}); }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          JS
       - name: Compare actual resolved graph, audit and LCOV
         shell: bash
         run: |
@@ -124,7 +157,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: npm-coverage-probe-51-candidate-b
+          name: npm-coverage-probe-51-candidate-b-compatibility
           path: npm-probe-evidence/
           retention-days: 7
           if-no-files-found: error
