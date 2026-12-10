@@ -14,6 +14,7 @@ const prometheus = "http://127.0.0.1:9090";
 const grafana = "http://127.0.0.1:3004";
 const auth = { Authorization: "Basic " + Buffer.from("admin:" + password).toString("base64") };
 const catalog = "http://catalog-service:3001/health";
+const compareTarget = (left, right) => left.localeCompare(right, "en");
 const expected = [
   "http://api-gateway:3000/api/health",
   catalog,
@@ -21,10 +22,13 @@ const expected = [
   "http://notification-service:3003/health",
   "http://keycloak:8080/realms/collector/.well-known/openid-configuration",
   "http://web:8080/"
-].sort();
+].sort(compareTarget);
 
 async function json(url, headers = {}) {
-  const response = await fetch(url, { headers, signal: globalThis.AbortSignal.timeout(10000) });
+  const target = new globalThis.URL(url);
+  assert.ok([prometheus, grafana, "http://127.0.0.1:3000"].includes(target.origin), "Requête hors des interfaces locales de recette interdite");
+  assert.equal(target.username + target.password, "", "Identifiants dans une URL interdits");
+  const response = await fetch(target, { headers, redirect: "error", signal: globalThis.AbortSignal.timeout(10000) });
   assert.equal(response.status, 200, "HTTP " + response.status + " " + url);
   return response.json();
 }
@@ -72,10 +76,14 @@ async function waitFor(name, check, timeout = 240000) {
   throw new Error(name + " timed out: " + last);
 }
 function compose(...args) {
-  execFileSync("docker", ["compose", "-f", "compose.yaml", "-f", "compose.monitoring.yaml", ...args], { stdio: "inherit", timeout: 120000 });
+  execFileSync("/usr/bin/docker", ["compose", "-f", "compose.yaml", "-f", "compose.monitoring.yaml", ...args], {
+    env: { ...process.env, PATH: "/usr/bin:/bin" },
+    stdio: "inherit",
+    timeout: 120000
+  });
 }
 function allUp(values) {
-  return JSON.stringify(Object.keys(values).sort()) === JSON.stringify(expected) && expected.every(target => values[target] === 1);
+  return JSON.stringify(Object.keys(values).sort(compareTarget)) === JSON.stringify(expected) && expected.every(target => values[target] === 1);
 }
 let stopped = false;
 try {
