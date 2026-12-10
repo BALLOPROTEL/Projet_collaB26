@@ -8,6 +8,8 @@ pipeline {
   }
 
   parameters {
+    string(name: 'SONAR_CLOUD_ORGANIZATION', defaultValue: '', description: 'Clé de l’organisation SonarCloud existante')
+    string(name: 'SONAR_CLOUD_PROJECT_KEY', defaultValue: '', description: 'Clé exacte du projet SonarCloud existant')
     booleanParam(
       name: 'DEMO_FAILURE',
       defaultValue: false,
@@ -68,22 +70,27 @@ pipeline {
       }
     }
 
-    stage('SonarQube Analysis') {
+    stage('SonarCloud Analysis & Quality Gate') {
       steps {
         script {
-          def scannerHome = tool 'SonarScanner'
-
-          withSonarQubeEnv('SonarQube') {
-            sh "${scannerHome}/bin/sonar-scanner"
+          if (!params.SONAR_CLOUD_ORGANIZATION?.trim() || !params.SONAR_CLOUD_PROJECT_KEY?.trim()) {
+            error('Renseigner les clés de l’organisation et du projet SonarCloud existants.')
           }
-        }
-      }
-    }
-
-    stage('Quality Gate') {
-      steps {
-        timeout(time: 10, unit: 'MINUTES') {
-          waitForQualityGate abortPipeline: true
+          def scannerHome = tool 'SonarScanner'
+          withCredentials([string(credentialsId: 'sonarcloud-token', variable: 'SONAR_TOKEN')]) {
+            withEnv(["SONAR_SCANNER_HOME=${scannerHome}", 'SONAR_HOST_URL=https://sonarcloud.io']) {
+              timeout(time: 15, unit: 'MINUTES') {
+                sh '''
+                  set +x
+                  "$SONAR_SCANNER_HOME/bin/sonar-scanner" \
+                    -Dsonar.organization="$SONAR_CLOUD_ORGANIZATION" \
+                    -Dsonar.projectKey="$SONAR_CLOUD_PROJECT_KEY" \
+                    -Dsonar.qualitygate.wait=true \
+                    -Dsonar.qualitygate.timeout=600
+                '''
+              }
+            }
+          }
         }
       }
     }

@@ -23,19 +23,15 @@ Arrêter la stack Collector.shop lancée manuellement avant la démonstration Je
 docker compose -f compose.yaml -f compose.monitoring.yaml down
 ```
 
-## 2. Démarrer Jenkins et SonarQube
+## 2. Démarrer Jenkins (SonarCloud)
 
-Le Jenkinsfile actuel impose une analyse SonarQube et un Quality Gate bloquant. Il ne faut ni supprimer ces étapes ni déclarer un pipeline vert sans analyse. Deux fichiers Compose SonarQube coexistent ; utiliser **une seule** stack, `compose.sonarqube.yaml` par défaut, ou `compose.sonar.yaml` si l'équipe possède déjà un serveur et ses données dans cette variante. Ne pas démarrer les deux sur le port 9000. Ne pas réinitialiser les volumes existants.
-
-Pour une nouvelle installation de démonstration dans Git Bash, définir un mot de passe de base SonarQube dans la session, sans le committer :
+Le choix pour FINAL-04B est SonarQube Cloud (SonarCloud), instance européenne. Le serveur SonarQube local livré par l'équipe est conservé dans le dépôt comme alternative historique, mais n'est plus nécessaire à ce pipeline. Ne supprimer aucun volume ni projet existant.
 
 ```bash
-read -rs -p 'Mot de passe PostgreSQL SonarQube : ' SONAR_DB_PASSWORD; echo
-export SONAR_DB_PASSWORD
-docker compose -f compose.jenkins.yaml -f compose.sonarqube.yaml up -d --build
+docker compose -f compose.jenkins.yaml up -d --build
 ```
 
-Utiliser le mot de passe existant si la base est déjà initialisée. Les deux services partagent le réseau Compose ; depuis Jenkins, SonarQube répond à `http://sonarqube:9000`. Depuis le navigateur : http://localhost:9000 et http://localhost:8083. Attendre la disponibilité effective de SonarQube (`curl -fsS http://localhost:9000/api/system/status`, statut UP). Si la machine manque de mémoire, arrêter les autres workloads de démonstration sans supprimer leurs volumes.
+Si Jenkins a déjà été lancé avec le fichier Compose SonarQube combiné, conserver son volume Jenkins et arrêter seulement les services SonarQube locaux avec les mêmes fichiers et paramètres qu'au démarrage. Aucun serveur local ni webhook entrant n'est requis pour SonarCloud.
 
 Suivre le démarrage :
 
@@ -83,15 +79,15 @@ script : Jenkinsfile
 
 Aucune création manuelle du job n'est nécessaire. Le paramètre `DEMO_FAILURE` est provisionné dès la création du job, avant le premier build.
 
-### Configuration SonarQube requise avant la recette
+### Configuration SonarCloud requise avant la recette
 
-1. Dans SonarQube, créer ou retrouver le projet de clé `Collector.shop` (voir `sonar-project.properties`). Utiliser un token d'analyse de démonstration, à ne jamais enregistrer dans Git ou les journaux.
-2. Dans Jenkins > Manage Jenkins > Credentials, enregistrer le token comme Secret text. Dans System > SonarQube installations, définir le serveur nommé exactement `SonarQube`, URL interne `http://sonarqube:9000`, et sélectionner ce credential.
-3. Dans Manage Jenkins > Tools, ajouter une installation SonarScanner nommée exactement `SonarScanner`. Utiliser une version compatible et l'installation automatique ou un chemin effectivement présent.
-4. Dans SonarQube > Administration > Configuration > Webhooks (ou configuration du projet), créer un webhook vers `http://jenkins:8080/sonarqube-webhook/` (slash final). Cette URL suppose la stack Compose combinée ci-dessus.
-5. Vérifier le Quality Gate réellement appliqué et conserver son résultat. Ne pas modifier les seuils ou ignorer le gate pour faire passer la recette. Si le gate échoue, analyser les résultats avant toute correction.
+1. Retrouver le projet de l'équipe dans https://sonarcloud.io/projects ; ne pas créer un doublon. Si aucun projet n'existe, importer le dépôt GitHub dans l'organisation choisie par l'équipe. Vérifier la clé d'organisation et la clé exacte du projet, et le mode d'analyse CI-based (pas d'analyse automatique concurrente).
+2. Générer un token d'analyse autorisé pour ce projet, ou réutiliser un credential déjà configuré dans Jenkins. Dans Manage Jenkins > Credentials, ajouter un Secret text d'ID `sonarcloud-token`. Ne jamais committer ni transmettre le token dans un chat.
+3. Dans Manage Jenkins > Tools, vérifier l'installation SonarScanner nommée exactement `SonarScanner` (CLI compatible, de préférence 7.1 ou ultérieure). Le scanner utilise les sources, exclusions et LCOV déjà définis par Yvan dans `sonar-project.properties`.
+4. Dans Build with Parameters, renseigner `SONAR_CLOUD_ORGANIZATION` et `SONAR_CLOUD_PROJECT_KEY` avec les clés réelles (pas le nom d'affichage). Conserver les mêmes valeurs pour les deux builds.
+5. Le scanner attend le résultat du Quality Gate via `sonar.qualitygate.wait=true` (600 secondes maximum). Un gate rouge, une analyse en erreur ou un timeout bloque le pipeline. Aucun webhook vers localhost, abonnement Team ou exposition de Jenkins n'est nécessaire pour cette méthode de polling documentée. Vérifier le résultat réel avant certification.
 
-Références : [configuration Jenkins/SonarQube](https://docs.sonarsource.com/sonarqube-community-build/analyzing-source-code/ci-integration/jenkins-integration/global-setup) et [webhook de Quality Gate](https://docs.sonarsource.com/sonarqube-server/2026.1/analyzing-source-code/ci-integration/jenkins-integration/pipeline-pause).
+Référence : [paramètres SonarCloud — Quality Gate](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/analysis-parameters/parameters-not-settable-in-ui).
 
 ## 4. Pipeline nominal
 
@@ -115,9 +111,7 @@ Lint
   ↓
 Unit tests + LCOV
   ↓
-SonarQube Analysis
-  ↓
-Quality Gate (bloquant)
+SonarCloud Analysis & Quality Gate (bloquant)
   ↓
 Build workspaces
   ↓
@@ -175,7 +169,7 @@ Les deux outils couvrent le même noyau :
 | Recette microservices | Oui | Oui |
 | Échec volontaire | Oui | Oui |
 | E2E Playwright | Oui | Pas dans la démo Jenkins actuelle |
-| SonarQube + Quality Gate | Non dans le pipeline GitHub actuel | Obligatoire |
+| SonarCloud + Quality Gate | Non dans le pipeline GitHub actuel | Obligatoire |
 | Gitleaks / Semgrep / Trivy / ZAP / SBOM | Oui | Non dans le Jenkinsfile actuel |
 
 GitHub Actions reste le pipeline principal du projet. Jenkins sert de seconde implémentation comparative auto-hébergée.
@@ -200,13 +194,7 @@ Arrêter Jenkins sans supprimer son historique :
 docker compose -f compose.jenkins.yaml down
 ```
 
-Pour arrêter également SonarQube après la démonstration, sans supprimer les données, utiliser les mêmes fichiers qu'au démarrage :
-
-```bash
-docker compose -f compose.jenkins.yaml -f compose.sonarqube.yaml down
-```
-
-Ne pas utiliser `down -v` pour une recette normale : les volumes Jenkins et SonarQube contiennent les preuves et la configuration.
+Ne pas utiliser `down -v` pour une recette normale : le volume Jenkins contient les preuves et la configuration. Les anciennes stacks SonarQube locales sont conservées sans modification.
 
 Le pipeline nettoie lui-même les conteneurs applicatifs Collector.shop après chaque exécution.
 
@@ -226,4 +214,4 @@ Ces captures seront utilisées plus tard dans le support final de soutenance.
 
 Pour chaque build, conserver le SHA exact du checkout, le résultat, le statut du Quality Gate et la ligne `RECETTE MICROSERVICES: PASS`. Le build rouge doit atteindre `npm run ci:demo-failure` après tous les contrôles normaux et afficher `DEMO CI FAILURE`, code 1. Un échec du scanner, du gate ou de l'intégration n'est pas une preuve rouge volontaire. Utiliser le même SHA pour les deux builds, sans changement de seuil. Le frontend interne est sur `http://web:8080` depuis la PR #34. Les deux builds restent à exécuter ; la présence du guide ne vaut pas certification.
 
-La PR historique #30 n'est pas une base à fusionner telle quelle : son Jenkinsfile précède l'intégration SonarQube dans main. Cette recette part du Jenkinsfile actuel et préserve le gate. Une automatisation complète du provisioning SonarQube peut être traitée ensuite si nécessaire.
+La PR historique #30 n'est pas une base à fusionner telle quelle : son Jenkinsfile précède l'intégration SonarQube dans main. Cette recette réutilise le travail de Yvan (configuration d'analyse et LCOV) et de Nouhaila (pipeline Jenkins), avec SonarCloud comme service d'analyse et le gate toujours bloquant. Aucun résultat cloud n'est revendiqué avant validation réelle des builds. L'intégration SonarCloud à GitHub Actions relève de #25.
