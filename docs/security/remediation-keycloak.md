@@ -1,0 +1,81 @@
+# Remédiation Keycloak — cinq vulnérabilités HIGH
+
+**Responsable : Oumou — Sécurité | Date de revue : 10/12/2026 | Suivi : #22**
+
+## 1. Périmètre et preuves
+
+Cette revue distingue une correction de paquet, un correctif système compensant un signal scanner et une dérogation temporaire. Aucun test d'exploitation n'a été réalisé. Les rapports Trivy et SBOM ont été comparés sur les artefacts GitHub Actions réellement disponibles.
+
+| Référence | Avant | Après (baseline main) |
+|---|---|---|
+| Commit | `1b98cd588be6243bc8cf62d000d26fa374e00223` | `620638a30d960aaf86c6b59d125406d8f9e08a72` |
+| Image de base | Keycloak 26.8.2-3 | Keycloak 26.8.2-4 |
+| Pipeline | [48503309863](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48503309863) | [48548193651](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48548193651) — SUCCESS |
+| Artefact | [16382270794](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48503309863/artifacts/16382270794) | [16407236626](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48548193651/artifacts/16407236626) |
+| Rapport image | 5 HIGH | 0 HIGH/CRITICAL après application de .trivyignore |
+| SBOM | collector-keycloak_demo-sbom.json | collector-keycloak_demo-sbom.json |
+
+Les rapports sont des artefacts à durée de conservation limitée. Le rapport après correction est filtré : il ne prouve pas l'absence de vulnérabilité hors dérogations. L'image analysée est `collector-keycloak:demo`, identifiant local de la baseline après correction : `sha256:bb7bd5ca97389782b470ae03b7006368eef36dd20dc9ecec6c25d4e757cdcd03`.
+
+## 2. Registre de traitement
+
+| CVE | Paquet / version avant | Version corrigée ou mesure | État au 10/12 |
+|---|---|---|---|
+| CVE-2026-119373 | sqlite-libs 3.34.1-11.el9_8 | 3.34.1-12.el9_9 | Corrigée, version attestée par SBOM |
+| CVE-2026-119379 | sqlite-libs 3.34.1-11.el9_8 | 3.34.1-12.el9_9 | Corrigée, version attestée par SBOM |
+| CVE-2026-119586 | sqlite-libs 3.34.1-11.el9_8 | 3.34.1-12.el9_9 | Corrigée, version attestée par SBOM |
+| CVE-2026-102554 | guava 33.6.0-jre | Guava 33.7.2-jre minimum ; image Keycloak officielle compatible à confirmer | Non corrigée ; dérogation existante à valider |
+| CVE-2026-91403 | java-21-openjdk-headless 1:21.0.13.1.2-1.2.el9 | ca-certificates 2026.2.92_v9.0.319-90.3.el9_8 présent dans SBOM | Correctif système attesté ; confirmer utilisation du truststore par JVM ; dérogation existante à réévaluer |
+
+### SQLite — trois corrections
+
+Le rapport avant indique exactement `3.34.1-12.el9_9` comme FixedVersion pour les trois CVE. Le SBOM de la baseline après indique cette même version. Le Dockerfile actuel utilise déjà 26.8.2-4, il ne faut donc pas revenir à une version antérieure ni ajouter un gestionnaire de paquets au conteneur. Le nouveau scan non filtré doit confirmer l'absence de ces identifiants.
+
+### Guava — traitement du risque résiduel
+
+Le risque est un déni de service par consommation mémoire lors de la désérialisation Java de données non fiables. La présence de la bibliothèque ne prouve pas qu'un tel chemin soit accessible dans le prototype. L'édition JRE doit être utilisée (le rapport avant indique la variante Android comme FixedVersion, qui n'est pas le bon artefact pour ce runtime). Le correctif éditeur est disponible à partir de 33.7.2. Aucune image Keycloak officielle embarquant cette version n'a été confirmée lors de la revue. Remplacer arbitrairement un JAR interne pourrait rompre la compatibilité Quarkus/Keycloak ; conserver le choix d'équipe de ne pas faire de hot-swap. Suivre la prochaine image officielle et vérifier son SBOM, la recette Keycloak et le scan sans exception avant retrait de la dérogation.
+
+Mesures proposées à vérifier : limiter exposition et accès réseau de Keycloak, éviter extensions et désérialisation de données non fiables, quotas et surveillance mémoire/redémarrages. Aucune preuve d'inexploitabilité n'est revendiquée.
+
+### OpenJDK — analyse éditeur
+
+Red Hat précise que ses RPM OpenJDK RHEL utilisent le magasin système de certificats. La correction est fournie via `ca-certificates` (CVE-2026-114406), et non par un RPM OpenJDK revendiquant CVE-2026-91403. La version installée selon les deux SBOM est `2026.2.92_v9.0.319-90.3.el9_8`, version corrigée RHEL 9. Le rapport initial donne le statut `will_not_fix` pour le RPM Java, ce qui ne signifie pas que le risque est nécessairement non traité. Vérifier la configuration effective du truststore et l'absence de magasin personnalisé réintroduisant les certificats concernés. Documenter comme correction système présente, signal scanner restant à confirmer, et non comme faux positif définitivement démontré.
+
+## 3. Modification apportée par cette contribution
+
+Le pipeline principal `.github/workflows/ci.yml` utilise Trivy 0.77.0. Cette branche :
+- conserve un rapport HIGH/CRITICAL **sans** application de .trivyignore pour l'image Keycloak, sous le nom `collector-keycloak_demo-unfiltered-vulnerabilities.json` ;
+- applique les dérogations existantes uniquement à `collector-keycloak:demo`, pas aux autres images ;
+- conserve le scan filtré bloquant HIGH/CRITICAL existant ; une erreur du scan non filtré ou un rapport manquant bloque aussi le job ;
+- n'ajoute aucune nouvelle exception, ne prolonge aucune date, ne modifie pas le Dockerfile déjà mis à jour.
+
+Le scan non filtré utilise exit-code 0 pour collecter les résultats même en présence des CVE ; le scan filtré suivant conserve le contrôle bloquant. Il ne faut pas interpréter le succès du scan de collecte comme absence de CVE. Aucun changement de comportement des tests d'intégration, E2E ou DAST.
+
+## 4. Dérogations existantes et suivi
+
+| CVE | Justification | Responsable proposé | Expiration existante | Validation |
+|---|---|---|---|---|
+| CVE-2026-102554 | Pas de mise à jour Keycloak compatible confirmée ; risque de déni de service résiduel | Oumou / Nouhaila | 31/01/2027 | Revue et acceptation formelle de l'équipe requises |
+| CVE-2026-91403 | Correctif du magasin système présent, signal RPM Java à qualifier | Oumou / Nouhaila | 31/01/2027 | Vérifier truststore, puis retirer ou justifier |
+
+Ne pas renouveler automatiquement. Contrôler à chaque mise à jour Keycloak et avant l'échéance ; retirer les exceptions si les preuves le permettent. Le risque Guava ne doit pas être déclaré clos. Le fichier .trivyignore ne vaut pas preuve d'approbation. Pour production, décision explicite du responsable du risque ; à défaut ne pas livrer une image comportant un risque bloquant non accepté.
+
+## 5. Recette et critères de clôture
+
+1. Vérifier le pipeline de la PR sur son SHA exact.
+2. Télécharger l'artefact integration-security-reports, consulter SBOM, rapport non filtré et rapport bloquant.
+3. Vérifier l'absence des trois CVE SQLite dans le rapport non filtré et contrôler les versions de ca-certificates et Guava.
+4. Vérifier le démarrage de Keycloak, découverte OIDC, connexion USER/ADMIN, refus 401/403 et Playwright via la recette CI existante.
+5. Faire valider les dérogations et les mesures de réduction par Sécurité / DevOps.
+6. Sur nouvelle image officielle, refaire les scans, retirer les dérogations devenues inutiles et exécuter la recette entière.
+
+La baseline main du 10/12 a un pipeline SUCCESS avec Trivy, tests distribués, API security smoke, Redis, Playwright et ZAP. Il s'agit de preuves de la baseline, pas encore de cette branche. Les résultats du nouveau pipeline restent à consulter dans la PR.
+
+## 6. Références externes (consultées le 10/12/2026)
+
+- [Red Hat CVE-2026-91403](https://access.redhat.com/security/cve/cve-2026-91403)
+- [Red Hat CVE-2026-114406](https://access.redhat.com/security/cve/cve-2026-114406)
+- [NVD CVE-2026-114406](https://nvd.nist.gov/vuln/detail/CVE-2026-114406)
+- [Guava v33.7.2](https://github.com/google/guava/releases/tag/v33.7.2)
+- [GitHub Advisory GHSA-xxph-c9ww-hj94](https://github.com/advisories/GHSA-xxph-c9ww-hj94)
+- [Keycloak 26.8.2](https://www.keycloak.org/2026/11/keycloak-2682-released)
