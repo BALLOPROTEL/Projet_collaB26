@@ -84,6 +84,6 @@ app.get("/api/admin/stats", (req, res) => proxy(req, res, `${listingUrl}/admin/s
 
 app.use((_req, res) => res.status(404).json({ error: "Gateway route not found" }));
 
-app.listen(port, () => {
+export const server = app.listen(port, () => {
   console.log(`Collector API Gateway listening on http://localhost:${port}`);
 });
