@@ -11,6 +11,7 @@ Sur GitHub, ouvrir [Actions](https://github.com/BALLOPROTEL/Projet_collaB26/acti
 | Structure & configuration | Fichiers, realm Keycloak, Docker Compose, Kustomize |
 | Lint, unit tests, build & dependency audit | npm ci, ESLint, tests unitaires, LCOV, build et npm audit high |
 | DevSecOps security checks | Gitleaks (snapshot), Semgrep, Trivy config |
+| SonarCloud analysis & Quality Gate | Rapport LCOV, analyse CI et attente du gate (en parallèle des scans DevSecOps) |
 | Microservices, Redis & Playwright | Build images, Trivy images/SBOM, stack Docker isolée, recette distribuée, API security smoke, Redis, E2E et ZAP baseline |
 | Performance smoke test | 30 warm-up, 300 requêtes, 20 concurrentes, p95 ≤ 1500 ms, débit minimal 5 req/s |
 | Intentional failure demonstration | Seulement sur déclenchement manuel avec demo_failure |
@@ -27,7 +28,7 @@ Une fois ce workflow présent sur main, sélectionner **Run workflow**, activer 
 
 ## Limites
 
-La validation Kustomize n'est pas un déploiement Kind effectif. La configuration Jenkins est contrôlée par Compose, mais son exécution réelle nécessite la recette Jenkins locale. SonarCloud reste un chantier distinct. Les contrôles de sécurité supplémentaires sont actifs depuis la PR #34 ; le seuil npm laisse passer les vulnérabilités modérées, Trivy applique des exceptions temporaires documentées, et ZAP baseline tolère les avertissements. Un job vert ne signifie pas zéro vulnérabilité.
+La validation Kustomize n'est pas un déploiement Kind effectif. La configuration Jenkins est contrôlée par Compose, mais son exécution réelle nécessite la recette Jenkins locale. SonarCloud est intégré en CI dans FINAL-04B ; la première exécution réelle doit être certifiée. Les contrôles de sécurité supplémentaires sont actifs depuis la PR #34 ; le seuil npm laisse passer les vulnérabilités modérées, Trivy applique des exceptions temporaires documentées, et ZAP baseline tolère les avertissements. Un job vert ne signifie pas zéro vulnérabilité.
 
 ## FINAL-04A — Recette comparative et preuves
 
@@ -40,3 +41,9 @@ Référence nominale : `620638a30d960aaf86c6b59d125406d8f9e08a72`, [run 48548193
 5. Relancer sur le même SHA avec `demo_failure=false` et vérifier cinq jobs SUCCESS et job de démo skipped. Ne pas modifier le code entre les deux exécutions et ne pas changer les protections de branche. La démo manuelle n'est pas une simulation d'une fusion de PR réellement refusée ; elle démontre l'échec du pipeline.
 
 Jenkins devra reproduire le noyau commun (checkout, qualité, tests, build, recette distribuée et contrôle bloquant), sans prétendre que tous les scans ou étapes sont identiques. Les preuves Jenkins et Auth0 sont des recettes distinctes.
+
+## SonarCloud — transition CI-based (FINAL-04B / #25)
+
+Le projet existant est `BALLOPROTEL_Projet_collaB26`, organisation `balloprotel`. Le mode Automatic analysis a été constaté OFF le 10/12/2026. La configuration `sonar-cloud.properties` est partagée avec Jenkins ; le scanner officiel utilise le rapport LCOV déjà produit par le job quality. L'action est épinglée à un commit de release. Le job exige le secret GitHub Actions `SONAR_TOKEN` avec le droit d'analyse sur le projet ; ne jamais ajouter sa valeur au dépôt ou aux logs. En l'absence de token le job échoue explicitement, sans neutraliser les autres contrôles. Les PR provenant d'un fork non autorisé ne reçoivent pas le secret ; les contributions doivent être revues sur une branche interne de confiance avant certification. Ne pas utiliser pull_request_target pour exécuter du code non fiable.
+
+Après activation, le scénario nominal comporte six jobs normaux verts ; le scénario rouge attend aussi le succès du Quality Gate. Les anciennes preuves du 10/12/2026 (5 jobs) restent historiques et valides pour leur SHA. Les métriques SonarCloud de main et de PR sont distinctes ; vérifier la couverture effectivement importée et le SHA analysé. Aucun seuil n'est abaissé. Le statut de branche main doit être contrôlé après fusion, sans prétendre qu'un gate PR vert corrige la dette existante.
