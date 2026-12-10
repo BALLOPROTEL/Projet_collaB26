@@ -1,0 +1,13 @@
+name: collector-identity-demo
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2-4
+    command: start-dev --import-realm
+    environment:
+      KC_HOSTNAME: "http://127.0.0.1:8086"
+      IDENTITY_DEMO_USER_PASSWORD: "${IDENTITY_DEMO_USER_PASSWORD:?Choisir un mot de passe fictif USER}"
+      IDENTITY_DEMO_ADMIN_PASSWORD: "${IDENTITY_DEMO_ADMIN_PASSWORD:?Choisir un mot de passe fictif ADMIN}"
+    ports:
+      - "127.0.0.1:8086:8080"
+    volumes:
+      - ./infra/identity-demo/collector-identity-demo-realm.json:/opt/keycloak/data/import/collector-identity-demo-realm.json:ro
