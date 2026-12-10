@@ -81,10 +81,10 @@ Aucune création manuelle du job n'est nécessaire. Le paramètre `DEMO_FAILURE`
 
 ### Configuration SonarCloud requise avant la recette
 
-1. Retrouver le projet de l'équipe dans https://sonarcloud.io/projects ; ne pas créer un doublon. Si aucun projet n'existe, importer le dépôt GitHub dans l'organisation choisie par l'équipe. Vérifier la clé d'organisation et la clé exacte du projet, et le mode d'analyse CI-based (pas d'analyse automatique concurrente).
+1. Réutiliser le [projet existant](https://sonarcloud.io/summary/new_code?id=BALLOPROTEL_Projet_collaB26&branch=main), organisation `balloprotel`, clé `BALLOPROTEL_Projet_collaB26` (confirmées le 10/12/2026). Ne pas créer de doublon. Vérifier Administration > Analysis Method : si l'analyse automatique est active, coordonner le basculement vers CI-based avec la mise en service d'un scan CI régulier, afin de conserver les analyses de PR et de main. Ne pas désactiver l'analyse automatique isolément avant que la relève soit prête.
 2. Générer un token d'analyse autorisé pour ce projet, ou réutiliser un credential déjà configuré dans Jenkins. Dans Manage Jenkins > Credentials, ajouter un Secret text d'ID `sonarcloud-token`. Ne jamais committer ni transmettre le token dans un chat.
-3. Dans Manage Jenkins > Tools, vérifier l'installation SonarScanner nommée exactement `SonarScanner` (CLI compatible, de préférence 7.1 ou ultérieure). Le scanner utilise les sources, exclusions et LCOV déjà définis par Yvan dans `sonar-project.properties`.
-4. Dans Build with Parameters, renseigner `SONAR_CLOUD_ORGANIZATION` et `SONAR_CLOUD_PROJECT_KEY` avec les clés réelles (pas le nom d'affichage). Conserver les mêmes valeurs pour les deux builds.
+3. Dans Manage Jenkins > Tools, vérifier l'installation SonarScanner nommée exactement `SonarScanner` (CLI compatible, de préférence 7.1 ou ultérieure). Le scanner réutilise LCOV et la configuration de Yvan dans `sonar-project.properties`. Pour SonarCloud, les paramètres explicites élargissent les sources au dépôt (`sonar.sources=.`), y compris scripts et configuration d'infrastructure, et classent les tests sous `apps`, `services` et `tests`. Seuls tests (classés en tant que tels) et artefacts générés sont exclus des sources principales. Comparer les composants et métriques analysés avec le dernier rapport automatique avant de considérer la nouvelle baseline comparable ; ne pas réduire le périmètre pour faire disparaître les alertes.
+4. Dans Build with Parameters, conserver les valeurs par défaut confirmées `SONAR_CLOUD_ORGANIZATION=balloprotel` et `SONAR_CLOUD_PROJECT_KEY=BALLOPROTEL_Projet_collaB26` pour les deux builds.
 5. Le scanner attend le résultat du Quality Gate via `sonar.qualitygate.wait=true` (600 secondes maximum). Un gate rouge, une analyse en erreur ou un timeout bloque le pipeline. Aucun webhook vers localhost, abonnement Team ou exposition de Jenkins n'est nécessaire pour cette méthode de polling documentée. Vérifier le résultat réel avant certification.
 
 Référence : [paramètres SonarCloud — Quality Gate](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/analysis-parameters/parameters-not-settable-in-ui).
@@ -169,7 +169,7 @@ Les deux outils couvrent le même noyau :
 | Recette microservices | Oui | Oui |
 | Échec volontaire | Oui | Oui |
 | E2E Playwright | Oui | Pas dans la démo Jenkins actuelle |
-| SonarCloud + Quality Gate | Non dans le pipeline GitHub actuel | Obligatoire |
+| SonarCloud + Quality Gate | Check externe SonarCloud actif sur GitHub ; import LCOV CI à mettre en service | Obligatoire |
 | Gitleaks / Semgrep / Trivy / ZAP / SBOM | Oui | Non dans le Jenkinsfile actuel |
 
 GitHub Actions reste le pipeline principal du projet. Jenkins sert de seconde implémentation comparative auto-hébergée.
@@ -215,3 +215,8 @@ Ces captures seront utilisées plus tard dans le support final de soutenance.
 Pour chaque build, conserver le SHA exact du checkout, le résultat, le statut du Quality Gate et la ligne `RECETTE MICROSERVICES: PASS`. Le build rouge doit atteindre `npm run ci:demo-failure` après tous les contrôles normaux et afficher `DEMO CI FAILURE`, code 1. Un échec du scanner, du gate ou de l'intégration n'est pas une preuve rouge volontaire. Utiliser le même SHA pour les deux builds, sans changement de seuil. Le frontend interne est sur `http://web:8080` depuis la PR #34. Les deux builds restent à exécuter ; la présence du guide ne vaut pas certification.
 
 La PR historique #30 n'est pas une base à fusionner telle quelle : son Jenkinsfile précède l'intégration SonarQube dans main. Cette recette réutilise le travail de Yvan (configuration d'analyse et LCOV) et de Nouhaila (pipeline Jenkins), avec SonarCloud comme service d'analyse et le gate toujours bloquant. Aucun résultat cloud n'est revendiqué avant validation réelle des builds. L'intégration SonarCloud à GitHub Actions relève de #25.
+
+
+### Baseline de transition — 10/12/2026
+
+Sur `main@1391178`, le check externe SonarCloud est FAILED (fiabilité D, sécurité C). Le check de la PR #39 au SHA `916f174` est SUCCESS sur ses changements uniquement. Les deux résultats ne se contredisent pas. Ne pas déclarer main vert à partir du résultat d'une PR. L'analyse automatique ne prend pas en charge l'import de couverture et ne doit pas être exécutée simultanément avec SonarScanner. La bascule vers une analyse CI doit conserver les analyses de main/PR ; suivre #25. Référence : https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/test-coverage/javascript-typescript-test-coverage

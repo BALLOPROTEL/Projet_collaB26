@@ -23,8 +23,8 @@ jobs:
         description('Pipeline Jenkins de démonstration pour Collector.shop')
         quietPeriod(0)
         parameters {
-          stringParam('SONAR_CLOUD_ORGANIZATION', '', 'Clé de l’organisation SonarCloud existante')
-          stringParam('SONAR_CLOUD_PROJECT_KEY', '', 'Clé exacte du projet SonarCloud existant')
+          stringParam('SONAR_CLOUD_ORGANIZATION', 'balloprotel', 'Clé de l’organisation SonarCloud existante')
+          stringParam('SONAR_CLOUD_PROJECT_KEY', 'BALLOPROTEL_Projet_collaB26', 'Clé exacte du projet SonarCloud existant')
           booleanParam('DEMO_FAILURE', false, 'Déclencher volontairement un échec pour la démonstration')
         }
         definition {
