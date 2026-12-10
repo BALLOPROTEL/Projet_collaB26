@@ -12,21 +12,31 @@ mkdirSync(evidence, { recursive: true });
 
 const prometheus = "http://127.0.0.1:9090";
 const grafana = "http://127.0.0.1:3004";
+const gateway = "http://127.0.0.1:3000";
 const auth = { Authorization: "Basic " + Buffer.from("admin:" + password).toString("base64") };
-const catalog = "http://catalog-service:3001/health";
+// Prometheus instance labels are identifiers, not URLs fetched by this script.
+const catalog = "catalog-service:3001/health";
 const compareTarget = (left, right) => left.localeCompare(right, "en");
 const expected = [
-  "http://api-gateway:3000/api/health",
+  "api-gateway:3000/api/health",
   catalog,
-  "http://listing-service:3002/health",
-  "http://notification-service:3003/health",
-  "http://keycloak:8080/realms/collector/.well-known/openid-configuration",
-  "http://web:8080/"
+  "listing-service:3002/health",
+  "notification-service:3003/health",
+  "keycloak:8080/realms/collector/.well-known/openid-configuration",
+  "web:8080/"
 ].sort(compareTarget);
+
+function targetIdentity(label) {
+  const target = new globalThis.URL(label);
+  // The actual Compose stack intentionally exposes HTTP only inside its network.
+  assert.equal(target.protocol, "http:");
+  assert.equal(target.username + target.password + target.search + target.hash, "");
+  return target.host + target.pathname;
+}
 
 async function json(url, headers = {}) {
   const target = new globalThis.URL(url);
-  assert.ok([prometheus, grafana, "http://127.0.0.1:3000"].includes(target.origin), "Requête hors des interfaces locales de recette interdite");
+  assert.ok([prometheus, grafana, gateway].includes(target.origin), "Requête hors des interfaces locales de recette interdite");
   assert.equal(target.username + target.password, "", "Identifiants dans une URL interdits");
   const response = await fetch(target, { headers, redirect: "error", signal: globalThis.AbortSignal.timeout(10000) });
   assert.equal(response.status, 200, "HTTP " + response.status + " " + url);
@@ -39,7 +49,9 @@ async function query(expression) {
 }
 async function probes() {
   const rows = await query('probe_success{job="collector-availability"}');
-  return Object.fromEntries(rows.map(row => [row.metric.instance, Number(row.value[1])]));
+  const entries = rows.map(row => [targetIdentity(row.metric.instance), Number(row.value[1])]);
+  assert.equal(new Set(entries.map(([identity]) => identity)).size, entries.length, "Sondes dupliquées");
+  return Object.fromEntries(entries);
 }
 async function rule() {
   const result = await json(grafana + "/api/prometheus/grafana/api/v1/rules", auth);
@@ -95,7 +107,7 @@ try {
     const dashboard = await json(grafana + "/api/dashboards/uid/collector-monitoring", auth);
     const datasource = await json(grafana + "/api/datasources/uid/prometheus", auth);
     const provisioned = await json(grafana + "/api/v1/provisioning/alert-rules/fg69fartw2680c", auth);
-    return { ok: dashboard.dashboard.uid === "collector-monitoring" && dashboard.dashboard.panels.length === 5 && datasource.url === "http://prometheus:9090" && provisioned.uid === "fg69fartw2680c" && ["1m", "1m0s", "60s"].includes(provisioned.for), panels: dashboard.dashboard.panels.map(panel => panel.title), ruleUid: provisioned.uid, pendingPeriod: provisioned.for };
+    return { ok: dashboard.dashboard.uid === "collector-monitoring" && dashboard.dashboard.panels.length === 5 && targetIdentity(datasource.url) === "prometheus:9090/" && provisioned.uid === "fg69fartw2680c" && ["1m", "1m0s", "60s"].includes(provisioned.for), panels: dashboard.dashboard.panels.map(panel => panel.title), ruleUid: provisioned.uid, pendingPeriod: provisioned.for };
   });
   await waitFor("03-dashboard-metrics", async () => {
     const cpu = await query('sum by (name) (rate(container_cpu_usage_seconds_total{name=~"collector-.+"}[5m])) * 100');
@@ -128,7 +140,7 @@ try {
     const value = await rule();
     return { ok: normal(value), rule: value };
   });
-  const result = await json("http://127.0.0.1:3000/api/catalog");
+  const result = await json(gateway + "/api/catalog");
   assert.ok(Array.isArray(result), "Catalogue inaccessible après rétablissement");
   record("09-catalog-recovered", { ok: true, entries: result.length });
   console.log("MONITORING RECIPE: PASS");
