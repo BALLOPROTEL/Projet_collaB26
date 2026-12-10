@@ -305,6 +305,14 @@ jobs:
             -J zap-report.json \
             -I
 
+      - name: Restore ZAP report ownership for artifact upload
+        if: always()
+        run: |
+          if [ -d security-reports/zap ]; then
+            sudo chown -R "$(id -u):$(id -g)" security-reports/zap
+            sudo chmod -R u+rwX security-reports/zap
+          fi
+
       - name: Upload integration security reports
         if: always()
         uses: actions/upload-artifact@v4
