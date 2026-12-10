@@ -85,12 +85,7 @@ pipeline {
                   "$SONAR_SCANNER_HOME/bin/sonar-scanner" \
                     -Dsonar.organization="$SONAR_CLOUD_ORGANIZATION" \
                     -Dsonar.projectKey="$SONAR_CLOUD_PROJECT_KEY" \
-                    -Dsonar.sources=. \
-                    -Dsonar.tests=apps,services,tests \
-                    -Dsonar.exclusions="**/node_modules/**,**/dist/**,**/coverage/**,**/*.test.js,**/*.spec.js,tests/**,**/playwright-report/**,**/test-results/**" \
-                    -Dsonar.test.inclusions="**/*.test.js,**/*.spec.js,tests/**" \
-                    -Dsonar.qualitygate.wait=true \
-                    -Dsonar.qualitygate.timeout=600
+                    -Dproject.settings=sonar-cloud.properties
                 '''
               }
             }
