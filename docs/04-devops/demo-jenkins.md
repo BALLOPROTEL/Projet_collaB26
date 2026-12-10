@@ -38,6 +38,7 @@ Suivre le démarrage :
 ```bash
 docker compose -f compose.jenkins.yaml ps
 docker compose -f compose.jenkins.yaml logs --tail 80 jenkins
+docker compose -f compose.jenkins.yaml exec -T jenkins docker buildx version
 ```
 
 Accès :
@@ -220,3 +221,18 @@ La PR historique #30 n'est pas une base à fusionner telle quelle : son Jenkinsf
 ### Baseline de transition — 10/12/2026
 
 Sur `main@1391178`, le check externe SonarCloud est FAILED (fiabilité D, sécurité C). Le check de la PR #39 au SHA `916f174` est SUCCESS sur ses changements uniquement. Les deux résultats ne se contredisent pas. Ne pas déclarer main vert à partir du résultat d'une PR. L'analyse automatique ne prend pas en charge l'import de couverture et ne doit pas être exécutée simultanément avec SonarScanner. La bascule vers une analyse CI doit conserver les analyses de main/PR ; suivre #25. Référence : https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/test-coverage/javascript-typescript-test-coverage
+
+
+### Incident build #2 — Docker Buildx
+
+Le build local #2 sur `d1a1293` a réussi le checkout, les 24 tests, l'import LCOV, SonarCloud (QUALITY GATE STATUS: PASSED), le build applicatif et l'audit npm au seuil HIGH. Le build Docker a échoué ensuite : plugin Buildx absent, repli sur le builder classique, puis `Cannot mkdir: /src/gosu is not a directory` sur l'ADD Git du Dockerfile PostgreSQL. L'intégration et l'échec volontaire n'ont pas été exécutés.
+
+L'image Jenkins installe désormais `docker-buildx-plugin` ; le Jenkinsfile active BuildKit et vérifie le builder avant les tests. Après fusion du correctif, reconstruire et recréer Jenkins sans supprimer son volume :
+
+```bash
+git pull --ff-only origin main
+docker compose -f compose.jenkins.yaml up -d --build --force-recreate
+docker compose -f compose.jenkins.yaml exec -T jenkins docker buildx version
+```
+
+Le volume nommé conserve credentials, outils et historique. Ne pas utiliser `down -v`. Le workflow `jenkins-image-recipe.yml` vérifie la présence de Buildx dans l'image Jenkins et la construction réelle de PostgreSQL à travers ce client sur un runner isolé. Il ne remplace pas les deux builds Jenkins locaux.

@@ -1,0 +1,42 @@
+name: Collector.shop Jenkins image recipe
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infra/jenkins/**'
+      - 'infra/postgres/**'
+      - 'Jenkinsfile'
+      - 'compose.jenkins.yaml'
+      - '.github/workflows/jenkins-image-recipe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jenkins-image:
+    name: Jenkins Docker Buildx and PostgreSQL build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build Jenkins demo image
+        run: docker build -f infra/jenkins/Dockerfile -t collector-jenkins-proof:ci .
+      - name: Verify Buildx from Jenkins image and build PostgreSQL
+        run: |
+          set -eu
+          docker run --rm --user root \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/workspace:ro" -w /workspace \
+            -e DOCKER_BUILDKIT=1 \
+            --entrypoint /bin/sh collector-jenkins-proof:ci -ec '
+              docker version
+              docker compose version
+              docker buildx version
+              docker buildx inspect --bootstrap
+              docker buildx build --load -f infra/postgres/Dockerfile -t collector-postgres-proof:ci .
+            '
+          docker run --rm --entrypoint gosu collector-postgres-proof:ci --version
