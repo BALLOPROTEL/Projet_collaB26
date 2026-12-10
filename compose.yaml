@@ -1,6 +1,9 @@
 services:
   catalog-db:
-    image: postgres:16-alpine
+    build:
+      context: .
+      dockerfile: infra/postgres/Dockerfile
+    image: collector-postgres:demo
     container_name: collector-catalog-db
     environment:
       POSTGRES_DB: collector_catalog
@@ -17,7 +20,10 @@ services:
       retries: 20
 
   listing-db:
-    image: postgres:16-alpine
+    build:
+      context: .
+      dockerfile: infra/postgres/Dockerfile
+    image: collector-postgres:demo
     container_name: collector-listing-db
     environment:
       POSTGRES_DB: collector_listing
@@ -34,7 +40,10 @@ services:
       retries: 20
 
   rabbitmq:
-    image: rabbitmq:4-management-alpine
+    build:
+      context: .
+      dockerfile: infra/rabbitmq/Dockerfile
+    image: collector-rabbitmq:demo
     container_name: collector-rabbitmq
     hostname: collector-rabbitmq
     environment:
@@ -68,7 +77,10 @@ services:
       - "${BIND_HOST:-127.0.0.1}:8082:8080"
 
   redis:
-    image: redis:7-alpine
+    build:
+      context: .
+      dockerfile: infra/redis/Dockerfile
+    image: collector-redis:demo
     container_name: collector-redis
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -178,7 +190,7 @@ services:
         VITE_KEYCLOAK_URL: "${VITE_KEYCLOAK_URL:-http://localhost:8082}"
     container_name: collector-web
     ports:
-      - "${BIND_HOST:-127.0.0.1}:5173:80"
+      - "${BIND_HOST:-127.0.0.1}:5173:8080"
     depends_on:
       api-gateway:
         condition: service_healthy

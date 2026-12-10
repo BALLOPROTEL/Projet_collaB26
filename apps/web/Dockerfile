@@ -1,5 +1,5 @@
 
-FROM node:20-alpine AS build
+FROM node:24-alpine3.24 AS build
 
 WORKDIR /app
 
@@ -22,7 +22,11 @@ RUN npm run build
 
 FROM nginx:alpine
 
+RUN apk upgrade --no-cache
+
 COPY --from=build /app/dist /usr/share/nginx/html
+
+RUN sed -i -E 's/listen[[:space:]]+80;/listen 8080;/g; s/listen[[:space:]]+\[::\]:80;/listen [::]:8080;/g' /etc/nginx/conf.d/default.conf
 
 RUN chown -R nginx:nginx /var/cache/nginx \
     /var/log/nginx \
@@ -30,6 +34,6 @@ RUN chown -R nginx:nginx /var/cache/nginx \
  && touch /var/run/nginx.pid \
  && chown nginx:nginx /var/run/nginx.pid
 
-EXPOSE 80
+EXPOSE 8080
 
 USER nginx
