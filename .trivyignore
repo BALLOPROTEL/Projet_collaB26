@@ -1,0 +1,12 @@
+# Temporary, scoped risk acceptances for the upstream Keycloak 26.8.2 image.
+# All other HIGH/CRITICAL findings remain blocking.
+#
+# Red Hat documents that RHEL OpenJDK uses the system ca-certificates package
+# for this trust-store issue, so scanners can misattribute CVE-2026-91403 to
+# java-21-openjdk-headless. Re-evaluate after the next Keycloak image refresh.
+CVE-2026-91403 exp:2027-01-31
+
+# Keycloak 26.8.2 currently bundles Guava 33.6.0 while upstream Guava fixes
+# CVE-2026-102554 in 33.7.2. Avoid hot-swapping Keycloak's bundled JAR in this
+# PR; track the upstream Keycloak refresh with the security owner.
+CVE-2026-102554 exp:2027-01-31
