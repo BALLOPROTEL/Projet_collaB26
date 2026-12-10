@@ -72,7 +72,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Lint
         run: npm run lint
@@ -220,10 +220,10 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Install Playwright
-        run: npx playwright install --with-deps chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: Build and pull container images
         run: |
@@ -290,8 +290,8 @@ jobs:
 
       - name: OWASP ZAP baseline scan
         run: |
-          mkdir -p security-reports/zap
-          chmod 777 security-reports/zap
+          install -d -m 0770 security-reports/zap
+          sudo chown 1000:1000 security-reports/zap
 
           docker run --rm \
             --network host \
@@ -357,7 +357,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Start microservices
         run: docker compose up -d --build
@@ -412,7 +412,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Demonstrate a blocking CI failure
         run: npm run ci:demo-failure
