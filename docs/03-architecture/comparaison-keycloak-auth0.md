@@ -84,57 +84,17 @@ Pour **le projet collaboratif et les démonstrations**, Keycloak est retenu comm
 - la protection d'une ressource ;
 - le comportement autorisé/interdit selon le rôle.
 
-Auth0 reste la solution comparative permettant de montrer l'alternative **service managé**.
+Auth0 reste une alternative étudiée **uniquement sur le plan théorique** (service managé). Le Lead Dev a décidé de ne pas l'implémenter ni configurer de tenant.
 
 Ce choix ne signifie pas qu'Auth0 est moins adapté dans l'absolu : il illustre surtout un arbitrage entre **contrôle et exploitation interne** d'un côté, et **service managé** de l'autre.
 
-## Scénario de démonstration comparative
+## Démonstration du choix Keycloak
 
-La démonstration doit utiliser le **même besoin fonctionnel** dans les deux solutions.
+Exécuter le scénario sur le prototype existant : ressources `/api/me` et `/api/admin/stats`, utilisateurs anonymes, USER et ADMIN. La recette Jenkins #3/#4 a déjà vérifié USER authentifié, refus USER sur administration (403) et autorisation ADMIN. Voir [le guide de recette](demo-identite-comparee.md) pour compléter la matrice et les preuves.
 
-### Cas testé
-Protéger deux ressources :
-- `/account` : accessible à un utilisateur authentifié ;
-- `/admin` : accessible uniquement à un administrateur.
+Auth0 ne fera l'objet ni d'une intégration, ni d'un démonstrateur, ni d'une exécution réelle. Les avantages et limites d'Auth0 sont des éléments d'étude, pas des résultats expérimentaux.
 
-### Démonstration Keycloak
-1. Démarrer l'environnement Keycloak.
-2. Créer/configurer l'espace d'identité du projet.
-3. Définir les rôles `USER` et `ADMIN`.
-4. Créer deux utilisateurs de démonstration.
-5. Authentifier l'utilisateur standard.
-6. Montrer l'accès autorisé à `/account`.
-7. Montrer l'accès refusé à `/admin`.
-8. Authentifier l'administrateur.
-9. Montrer l'accès autorisé à `/admin`.
-
-### Démonstration Auth0
-1. Configurer l'application dans le tenant Auth0.
-2. Créer les rôles équivalents.
-3. Créer/associer les utilisateurs de démonstration.
-4. Réaliser le même scénario d'authentification.
-5. Vérifier les mêmes accès autorisés/refusés.
-
-## Critères de comparaison pendant la démo
-
-Pour ne pas faire une démonstration seulement visuelle, relever pour chaque solution :
-- temps et complexité de configuration ;
-- clarté de la gestion des rôles ;
-- facilité d'intégration à une API ;
-- dépendances nécessaires ;
-- visibilité sur les utilisateurs et sessions ;
-- exploitation nécessaire après installation ;
-- reproductibilité de la démonstration.
-
-## Critères d'acceptation
-
-La démonstration est considérée comme réussie si :
-- un utilisateur non authentifié ne peut pas accéder aux ressources protégées ;
-- un utilisateur standard accède à son espace mais pas à l'administration ;
-- un administrateur accède aux deux ressources ;
-- les rôles sont gérés par la solution d'identité et non codés en dur dans l'interface ;
-- le même scénario est reproduit avec les deux technologies ;
-- l'équipe peut expliquer clairement les avantages, limites et différences observées.
+**Exigence pédagogique restante :** la comparaison théorique de ces deux IdP et une démonstration Keycloak seule ne constituent pas une démonstration comparative réelle de deux technologies. Une autre paire de technologies pertinentes doit être retenue avec l'équipe, ou une dérogation confirmée par le CESI. Aucune seconde technologie n'est imposée par cette décision ; #3 reste ouverte pour cette exigence.
 
 ## Synthèse PPT
 
@@ -149,16 +109,9 @@ Présenter un tableau court :
 | Plus d'administration | Mise en route plus rapide |
 | Très pratique pour la démo locale | Bon exemple d'approche SaaS |
 
-Puis faire la démonstration plutôt que surcharger la slide.
+Puis présenter la démonstration réelle de Keycloak, en précisant que l'étude d'Auth0 est théorique.
 
-## Décision provisoire
+## Décision du Lead Dev — 10/12/2026
 
-Pour la suite du prototype Collector.shop :
+**Keycloak est la seule solution d'identité retenue pour Collector.shop.** Aucun développement, tenant ou abonnement Auth0. Le choix reste justifié par l'auto-hébergement, la maîtrise opérationnelle et la démonstration locale déjà fonctionnelle. La décision de ne pas réaliser Auth0 ne vaut pas dispense de l'exigence CESI de démonstration comparative ; suivi #3.
 
-**Solution proposée : Keycloak**, sous réserve de validation collective lors de la revue d'architecture.
-
-Motif principal : la solution est bien adaptée à une démonstration locale, donne de la visibilité sur la gestion des rôles et permet à l'équipe de maîtriser le fonctionnement de l'identité pendant la soutenance.
-
-## FINAL-04C — scénario opérationnel
-
-Voir [le guide de préparation et de recette](demo-identite-comparee.md). La démonstration utilisera une API commune isolée, un client PKCE et deux vrais fournisseurs. Keycloak reste le choix du prototype. Le scénario Auth0 réel n'est pas encore exécuté ; les critères d'acceptation restent ouverts dans #3.
