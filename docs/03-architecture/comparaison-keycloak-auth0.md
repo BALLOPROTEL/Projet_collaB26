@@ -158,3 +158,12 @@ Pour la suite du prototype Collector.shop :
 **Solution proposée : Keycloak**, sous réserve de validation collective lors de la revue d'architecture.
 
 Motif principal : la solution est bien adaptée à une démonstration locale, donne de la visibilité sur la gestion des rôles et permet à l'équipe de maîtriser le fonctionnement de l'identité pendant la soutenance.
+
+## FINAL-04C — scénario opérationnel
+
+Voir [le guide de préparation et de recette](demo-identite-comparee.md). La démonstration utilisera une API commune isolée, un client PKCE et deux vrais fournisseurs. Keycloak reste le choix du prototype. Le scénario Auth0 réel n'est pas encore exécuté ; les critères d'acceptation restent ouverts dans #3.
+
+
+### Décision finale du Lead Dev — 10/12/2026
+
+Après relecture des consignes CESI, p. 2/4 ([source](https://drive.google.com/file/d/13rOPF9HDmj9V7rje1Bh1Ll1_0Rf3Qti7/view)), le Lead Dev confirme la démonstration comparative réelle Keycloak/Auth0. Cette décision supersède l'abandon temporaire d'Auth0. Auth0 ne sera jamais intégré au prototype Collector.shop : uniquement un démonstrateur indépendant, comptes fictifs, aucun secret versionné, aucun abonnement payant sans accord. Keycloak demeure l'unique IdP applicatif. La preuve Auth0 reste à produire.
