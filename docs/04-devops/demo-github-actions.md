@@ -9,21 +9,34 @@ Sur GitHub, ouvrir [Actions](https://github.com/BALLOPROTEL/Projet_collaB26/acti
 | Job | Contrôles |
 |---|---|
 | Structure & configuration | Fichiers, realm Keycloak, Docker Compose, Kustomize |
-| Lint, unit tests, build & dependency audit | npm ci, ESLint, tests unitaires, build et npm audit high |
-| Microservices, Redis & Playwright | Stack Docker isolée, flux distribué, cache Redis, tests E2E |
+| Lint, unit tests, build & dependency audit | npm ci, ESLint, tests unitaires, LCOV, build et npm audit high |
+| DevSecOps security checks | Gitleaks (snapshot), Semgrep, Trivy config |
+| Microservices, Redis & Playwright | Build images, Trivy images/SBOM, stack Docker isolée, recette distribuée, API security smoke, Redis, E2E et ZAP baseline |
 | Performance smoke test | 30 warm-up, 300 requêtes, 20 concurrentes, p95 ≤ 1500 ms, débit minimal 5 req/s |
 | Intentional failure demonstration | Seulement sur déclenchement manuel avec demo_failure |
 
-Les diagnostics sont disponibles en artefacts, avec rétention de sept jours. La stack CI est détruite à la fin de chaque job Docker. Ne pas utiliser de données réelles ou de secrets dans les rapports d'un dépôt public.
+Les rapports de couverture, d'audit, de sécurité et les diagnostics sont disponibles en artefacts selon la durée de rétention configurée dans chaque job. La stack CI est détruite à la fin de chaque job Docker. Ne pas utiliser de données réelles ou de secrets dans les rapports d'un dépôt public.
 
 ## Démonstration rouge
 
 Une fois ce workflow présent sur main, sélectionner **Run workflow**, activer **demo_failure** et lancer sur main. Le job final exécute `npm run ci:demo-failure`, qui doit échouer volontairement. Ne pas modifier le code métier ni contourner les contrôles pour cette démonstration. Un run normal suivant, sans cette option, doit être vert.
 
-## Première preuve
+## Preuve historique
 
 [Exécution 47132988727](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/47132988727) : quatre jobs réussis sur le SHA d6ec9bbf28b1bc8be03d78bd77e31b75c1048217 ; démonstration d'échec ignorée comme attendu. Cette preuve ne couvre pas les commits documentaires ultérieurs. Vérifier à nouveau le SHA final avant fusion.
 
 ## Limites
 
-La validation Kustomize n'est pas un déploiement Kind effectif. La configuration Jenkins est contrôlée par Compose, mais son exécution réelle nécessite la recette Jenkins locale. SonarCloud et les contrôles supplémentaires de sécurité restent dans les issues dédiées.
+La validation Kustomize n'est pas un déploiement Kind effectif. La configuration Jenkins est contrôlée par Compose, mais son exécution réelle nécessite la recette Jenkins locale. SonarCloud reste un chantier distinct. Les contrôles de sécurité supplémentaires sont actifs depuis la PR #34 ; le seuil npm laisse passer les vulnérabilités modérées, Trivy applique des exceptions temporaires documentées, et ZAP baseline tolère les avertissements. Un job vert ne signifie pas zéro vulnérabilité.
+
+## FINAL-04A — Recette comparative et preuves
+
+Référence nominale : `620638a30d960aaf86c6b59d125406d8f9e08a72`, [run 48548193651](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48548193651), cinq jobs réussis, job d'échec volontaire ignoré. La démonstration rouge reste à exécuter sur le SHA final de ce chantier.
+
+1. Ouvrir le run nominal sur le commit retenu et montrer les cinq jobs verts, les tests et les rapports.
+2. Dans [Collector.shop CI](https://github.com/BALLOPROTEL/Projet_collaB26/actions/workflows/ci.yml), choisir `Run workflow`, branche `main`, `demo_failure=true`. Ou `gh workflow run ci.yml --ref main -f demo_failure=true --repo BALLOPROTEL/Projet_collaB26`.
+3. Vérifier le SHA, l'événement `workflow_dispatch`, les cinq jobs normaux SUCCESS, le job `Intentional failure demonstration` FAILURE et le message `DEMO CI FAILURE` avec un code de sortie 1. Un échec dans un autre job ne valide pas cette démonstration.
+4. Capturer la vue des jobs et le journal du contrôle bloquant, sans exposer de secrets. Conserver les liens exacts et les preuves hors des artefacts temporaires.
+5. Relancer sur le même SHA avec `demo_failure=false` et vérifier cinq jobs SUCCESS et job de démo skipped. Ne pas modifier le code entre les deux exécutions et ne pas changer les protections de branche. La démo manuelle n'est pas une simulation d'une fusion de PR réellement refusée ; elle démontre l'échec du pipeline.
+
+Jenkins devra reproduire le noyau commun (checkout, qualité, tests, build, recette distribuée et contrôle bloquant), sans prétendre que tous les scans ou étapes sont identiques. Les preuves Jenkins et Auth0 sont des recettes distinctes.
