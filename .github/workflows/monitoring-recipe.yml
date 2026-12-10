@@ -9,6 +9,7 @@ on:
       - 'compose.monitoring.yaml'
       - 'infra/monitoring/**'
       - 'scripts/test-monitoring.mjs'
+      - 'scripts/test-monitoring.test.mjs'
       - 'apps/web/Dockerfile'
       - 'services/**'
       - 'infra/keycloak/**'
