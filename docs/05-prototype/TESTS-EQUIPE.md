@@ -59,7 +59,7 @@ Installer :
 
 - Git ;
 - Docker Engine + Docker Compose, ou Docker Desktop ;
-- Node.js 20 ou supérieur ;
+- Node.js compatible avec l'outillage de couverture : 20.19+ sur la branche 20, 22.12+ sur la branche 22, ou 23+ (préférer une version LTS maintenue) ;
 - npm ;
 - curl ;
 - Bash.
