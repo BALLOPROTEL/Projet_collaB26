@@ -1,6 +1,6 @@
 # Registre et matrice des risques — Collector.shop
 
-**Responsable : Oumou — Sécurité | Issue #5 | Version 1.0 | Statut : à valider**
+**Responsable : Oumou — Sécurité | Issue #22 | Version 1.1 | Statut : actualisation soumise à revue**
 
 ## 1. Méthode
 
@@ -82,7 +82,7 @@ Les actifs A01–A15 sont détaillés dans [la politique](politique-securite.md)
 | R14 | 2 | 3 | 6 | Tests isolation chat | Avant activation | À valider |
 | R15 | 2 | 3 | 6 | Test modération | Avant activation | À valider |
 | R16 | 1 | 4 | 4 | JWT autre client refusé | Avant exposition | À valider |
-| R17 | 1 | 4 | 4 | Revue paramètres GitLab | Avant exposition | À valider |
+| R17 | 1 | 4 | 4 | Revue paramètres GitHub et Jenkins | Avant exposition | À valider |
 | R18 | 2 | 4 | 8 | Test charge bornée | Avant exposition | À valider |
 | R19 | 1 | 4 | 4 | Rapport config et test isolation | Avant Kind | À valider |
 | R20 | 1 | 3 | 3 | Test alerte et audit | Avant exposition | À valider |
@@ -93,7 +93,7 @@ Les actifs A01–A15 sont détaillés dans [la politique](politique-securite.md)
 
 Les scores résiduels ne sont recalculés qu'après preuves. Les risques résiduels élevés doivent faire l'objet d'une décision documentée avec le PO et l'équipe ; un risque critique non traité bloque la mise à disposition concernée. Les échéances sont relatives aux jalons et devront être datées lors de la revue.
 
-## 5. Priorités issues de la revue statique
+## 5. Priorités issues de la revue statique historique (02/12/2026)
 
 | Constat | Risques | Action |
 |---|---|---|
@@ -108,6 +108,65 @@ Les scores résiduels ne sont recalculés qu'après preuves. Les risques résidu
 
 ## 6. Suivi
 
-Ouvrir des tickets GitLab pour les remédiations, associer risque, responsable, date, preuve et décision. Réviser à chaque changement significatif, incident, nouveau résultat de scan et avant livraison. Ne pas copier de secrets ou de données personnelles dans les tickets publics.
+Ouvrir des tickets GitHub pour les remédiations, associer risque, responsable, date, preuve et décision. Réviser à chaque changement significatif, incident, nouveau résultat de scan et avant livraison. Ne pas copier de secrets ou de données personnelles dans les tickets publics.
 
-Sources internes : [architecture](../03-architecture/architecture-technique-microservices.md), [cadrage](../01-product-owner/cadrage-collector-shop.md), [configuration Compose](../../compose.yaml), [CI GitLab](../../.gitlab-ci.yml).
+Sources internes : [architecture](../03-architecture/architecture-technique-microservices.md), [cadrage](../01-product-owner/cadrage-collector-shop.md), [configuration Compose](../../compose.yaml), [CI GitHub Actions](../../.github/workflows/ci.yml), [archive GitLab](../04-devops/demo-gitlab-ci.md).
+
+## 7. Actualisation des 24 risques — 10/12/2026
+
+Baseline : `main@02f2f56da2d81d76f44af2cc8c1892ae505e49a3`, [CI main](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48634541859), [recette PR #45](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48639756222) sur le SHA documentaire distinct. Les scores initiaux et les objectifs résiduels de la section 4 sont conservés sans recalcul : une preuve partielle ne suffit pas à abaisser une cotation. Aucun risque n'est déclaré clos.
+
+| Risque | État actuel / preuve | Action restante |
+|---|---|---|
+| R01 | Partiel : tests USER/ADMIN et refus JWT ; MFA non démontrée | Sessions, révocation, MFA et anti-bruteforce avant exposition |
+| R02 | Cible métier non certifiée | Détection et contrôle humain avant activation |
+| R03 | Partiel : contrôles API ; TLS/données réelles non certifiés | Revue accès, rétention, TLS, journaux |
+| R04 | Partiel : requêtes paramétrées observées, Semgrep vert | Tests négatifs ciblés |
+| R05 | Partiel : SAST et ZAP passif verts hors WARN | Tester rendu hostile inerte et CSP |
+| R06 | Cible : autorisation objet sur futures mutations | Tests croisés de deux vendeurs |
+| R07 | Cible : paiement non certifié | PSP, intégrité des montants et webhooks en bac à sable |
+| R08 | Partiel : Gitleaks snapshot 0 ; pas de scan historique complet | Revue historique, secrets/rotation et stockage |
+| R09 | Partiel : npm audit au seuil HIGH vert | Triage des risques modérés et Sonar #41 |
+| R10 | Partiel : Trivy HIGH/CRITICAL filtré vert et SBOM ; exceptions | #37 : portée Keycloak, rapport brut, truststore et correctif Guava |
+| R11 | Partiel : healthchecks et monitoring de démo | Conserver preuve panne/rétablissement et alertes |
+| R12 | Ouvert : restauration non certifiée ici | Sauvegarde/restauration testée |
+| R13 | Partiel : recette RabbitMQ ; ACL/TLS non démontrés | Vérifier isolement et accès refusé |
+| R14 | Cible : chat complet non certifié | Isolation des participants et signalement |
+| R15 | Cible : modération préalable non certifiée | Workflow et refus publication non validée |
+| R16 | Ouvert prioritaire : audience absente dans jwtVerify du Listing Service | Audience dédiée + tests mauvais client, issuer et JWT valide |
+| R17 | Partiel : main protégé, permissions CI lecture ; Jenkins socket Docker | Revue contrôles obligatoires, agents, accès et versions actions |
+| R18 | Partiel : performance smoke ; pas de preuve de rate limiting | Limites et scénario de charge borné |
+| R19 | Partiel : Kustomize et Trivy config verts | Vérifier RBAC et isolation effective Kind |
+| R20 | Partiel : monitoring et corrélation ; audit sécurité non certifié | Alertes sécurité, logs expurgés, rétention |
+| R21 | Partiel : notification dans recette distribuée | Minimisation et contrôle destinataire |
+| R22 | Partiel : tests Redis verts | ACL, invalidation et dégradation |
+| R23 | Partiel : propagation événement testée | Tests panne, duplication et rejeu |
+| R24 | Ouvert : local uniquement ; deux HTTP Accepted sur le démonstrateur | Validation Oumou #45, arrêt après usage, TLS/profil production distinct |
+
+### Registre des écarts transverses
+
+| Écart | Risques | Suivi / échéance |
+|---|---|---|
+| Exceptions CVE Trivy, portée globale actuelle | R09/R10 | #37/#22, expiration 31/01/2027, pas de prolongation implicite |
+| Dérogations HTTP locales SonarCloud | R03/R24 | #41/#45, fin de démonstration, accord Oumou attendu |
+| ZAP 10049 : 1 règle, 3 occurrences publiques | R03 ; R22 seulement pour l'analyse distincte du cache Redis | #49/#50 : no-store privé testé en PR, cache photo public conservé ; pas de fuite démontrée ni de preuve de défaut de traçabilité R20. |
+| Métriques SonarCloud main divergentes | R09/R17/R20 | #41 : réconcilier analyse et périmètre avant bilan |
+
+Validation attendue : Oumou (sécurité), Nouhaila (CI/exploitation), Yvan (architecture), Roger (risques métier) et Lead Dev. Les cotations et décisions d'acceptation restent à valider collectivement.
+
+## 8. Suivi des remédiations proposées — 11/12/2026
+
+Baseline main inchangée : 02f2f56d. Le registre initial et les scores résiduels cibles des sections 3 et 4 sont conservés sans changement. Les lignes ci-dessous complètent la photographie du 10/12, elles ne ferment aucun risque.
+
+| Risques | Remédiations et preuves en branche | Restant avant clôture |
+|---|---|---|
+| R03, R05 | #50 cache privé no-store ; #56 rendu DOM sûr ; #58 contrat JSON du Gateway. CI vertes, tests de refus et fixtures inertes. | Certification combinée, analyse main, CSP et revue des données/TLS ; pas d'exploit démontré. |
+| R08, R12, R19, R24 | #60 externalise les identifiants PostgreSQL, CI/Kind/monitoring/image Jenkins verts, garde contre écrasement. | Migration et rotation réelles sauvegardées ; restauration testée, historique Git et autres secrets de démo à examiner ; Jenkins réel. |
+| R09 | #53 npm audit 0 en branche ; #62/#64 npm ci verrouillé sans scripts, API historique isolée. | Recette consolidée avec lockfile #53, revue overrides temporaires, veille amont. |
+| R10 | #62 Trivy filtré sans HIGH/CRITICAL sur images actives ; #64 scan legacy non filtré sans HIGH/CRITICAL. | #37 synchronisation et rapport brut Keycloak ; deux exceptions expirant le 31/01/2027. |
+| R11, R17 | #66 HTTPS initial/redirections Jenkins testés ; #67 assertions distribuées et gestion de rejet du démarrage, 32 tests + 8 E2E, CI verte. | Exécution Jenkins réelle, contrôles de protection, isolation des agents ; tests de panne et reprise consolidés. |
+| R16 | #48 audience dédiée, signature et expiration, CI/Kind verts. | Fusion, vrai jeton autre audience, configuration realm existant et preuve post-fusion. |
+| R20 | Les rapports et leur provenance sont recensés dans controles-devsecops.md. | Vérifier audit/logs corrélés, rétention et alertes de sécurité ; ne pas assimiler le cache HTTP à un défaut de traçabilité. |
+| R22 | Recette Redis verte sur les PR concernées. | Isolation, ACL, TTL/invalidation et panne Redis ; #50 ne change pas Redis. |
+
+Le libellé historique R03-R20 du ticket #49 est imprécis : le risque direct du cache privé est R03, R20 concerne la traçabilité. Aucun score n'est recalculé automatiquement à partir de la CI. Tous les autres risques restent soumis aux exigences précédentes, notamment les fonctions métier cibles non certifiées.

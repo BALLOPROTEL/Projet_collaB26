@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import { noStore } from "../../shared/http-cache.js";
 import { initDb, pool } from "./db.js";
 import { requireAuth, requireRole } from "./auth.js";
 import { getRoles } from "./roles.js";
@@ -9,6 +10,8 @@ import { connectPublisher, publishListingCreated, rabbitConnected } from "./mess
 const app = express();
 app.disable("x-powered-by");
 const port = Number(process.env.PORT ?? 3002);
+app.get(["/me", "/admin/stats"], noStore);
+app.post("/listings", noStore);
 app.use(express.json());
 
 app.get("/health", async (_req, res) => {
