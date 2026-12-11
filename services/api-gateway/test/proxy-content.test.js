@@ -7,22 +7,24 @@ let gateway;
 let upstream;
 let origin;
 let reply;
+let upstreamUrl;
 const previous = {};
 
 before(async () => {
   upstream = createServer((req, res) => {
     res.writeHead(reply.status, reply.headers);
     if (reply.truncate) {
+      res.flushHeaders();
       res.write("partial");
-      res.destroy();
+      reply.onPartial?.(res);
       return;
     }
     res.end(req.method === "HEAD" ? undefined : reply.body);
   });
   upstream.listen(0, "127.0.0.1");
   await once(upstream, "listening");
-  const url = "http://127.0.0.1:" + upstream.address().port;
-  const settings = { PORT: "0", LISTING_SERVICE_URL: url, CATALOG_SERVICE_URL: url };
+  upstreamUrl = "http://127.0.0.1:" + upstream.address().port;
+  const settings = { PORT: "0", LISTING_SERVICE_URL: upstreamUrl, CATALOG_SERVICE_URL: upstreamUrl };
   for (const [key, value] of Object.entries(settings)) {
     previous[key] = process.env[key];
     process.env[key] = value;
@@ -134,9 +136,38 @@ test("proxy preserves missing photo status with a fixed JSON response", async ()
 });
 
 test("failed upstream photo transfer never receives public cache headers", async () => {
-  reply = { status: 200, headers: { "Content-Type": "image/webp", "Content-Length": "50" }, truncate: true };
-  const response = await fetch(origin + "/api/listings/1/photo");
-  assertJson(response, 502);
-  assert.equal(response.headers.get("cache-control"), null);
-  assert.deepEqual(await response.json(), { error: "Upstream service unavailable" });
+  const originalFetch = globalThis.fetch;
+  let receivedHeaders = false;
+  let bodyReadStarted = false;
+  let partialResponse;
+  reply = {
+    status: 200,
+    headers: { "Content-Type": "image/webp", "Content-Length": "50" },
+    truncate: true,
+    onPartial(res) { partialResponse = res; }
+  };
+  globalThis.fetch = async (input, options) => {
+    const response = await originalFetch(input, options);
+    if (!String(input).startsWith(upstreamUrl + "/")) return response;
+    receivedHeaders = response.status === 200 && response.headers.get("content-type") === "image/webp";
+    const read = response.arrayBuffer.bind(response);
+    response.arrayBuffer = async () => {
+      bodyReadStarted = true;
+      const pending = read();
+      partialResponse.destroy();
+      return pending;
+    };
+    return response;
+  };
+  try {
+    const response = await fetch(origin + "/api/listings/1/photo", { signal: AbortSignal.timeout(5000) });
+    assert.equal(receivedHeaders, true);
+    assert.equal(bodyReadStarted, true);
+    assertJson(response, 502);
+    assert.equal(response.headers.get("cache-control"), null);
+    assert.deepEqual(await response.json(), { error: "Upstream service unavailable" });
+  } finally {
+    globalThis.fetch = originalFetch;
+    partialResponse?.destroy();
+  }
 });
