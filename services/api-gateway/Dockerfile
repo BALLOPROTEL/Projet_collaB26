@@ -7,9 +7,14 @@ RUN npm config set fetch-retries 6 \
  && npm config set fetch-retry-maxtimeout 120000 \
  && npm config set fetch-timeout 300000
 
-COPY services/api-gateway/package.json ./package.json
+COPY package.json package-lock.json ./
+COPY apps/web/package.json ./apps/web/package.json
+COPY services/api-gateway/package.json ./services/api-gateway/package.json
+COPY services/catalog-service/package.json ./services/catalog-service/package.json
+COPY services/listing-service/package.json ./services/listing-service/package.json
+COPY services/notification-service/package.json ./services/notification-service/package.json
 
-RUN npm install --omit=dev --no-audit --no-fund
+RUN npm ci --workspace @collector/api-gateway --include-workspace-root=false --omit=dev --ignore-scripts --no-audit --no-fund
 
 COPY services/api-gateway/src ./services/api-gateway/src
 COPY services/shared ./services/shared
@@ -24,7 +29,10 @@ RUN apk upgrade --no-cache \
 WORKDIR /app
 
 COPY --from=builder /usr/local/bin/node /usr/local/bin/node
-COPY --from=builder --chown=1000:1000 /app /app
+COPY --from=builder --chown=1000:1000 /app/package.json /app/package.json
+COPY --from=builder --chown=1000:1000 /app/node_modules /app/node_modules
+COPY --from=builder --chown=1000:1000 /app/services/api-gateway /app/services/api-gateway
+COPY --from=builder --chown=1000:1000 /app/services/shared /app/services/shared
 
 ENV NODE_ENV=production
 ENV PORT=3000
