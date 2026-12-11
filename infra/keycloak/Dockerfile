@@ -3,6 +3,7 @@ FROM quay.io/keycloak/keycloak:26.8.2-4@sha256:b12c63c23040beff917078db3d32acfef
 FROM registry.access.redhat.com/ubi9:latest@sha256:b53a088876cc7b894a4facb45f9e9833bd13f33c017208932ad24d263314c7b9 AS rpm-patch
 USER 0
 COPY --from=upstream / /mnt/rootfs/
+COPY infra/keycloak/validate-removed-paths.py /tmp/validate-removed-paths.py
 RUN set -eu; \
     export LC_ALL=C; \
     find /mnt/rootfs -mindepth 1 -printf '%P\n' | sort -u > /tmp/paths-before; \
@@ -22,7 +23,7 @@ RUN set -eu; \
     done; \
     find /mnt/rootfs -mindepth 1 -printf '%P\n' | sort -u > /tmp/paths-after; \
     comm -23 /tmp/paths-before /tmp/paths-after > /tmp/removed-paths; \
-    python3 -c 'import pathlib,re; paths=pathlib.Path("/tmp/removed-paths").read_text().splitlines(); bad=[p for p in paths if not re.fullmatch(r"usr/lib/\.build-id/[0-9a-f]{2}(?:/[0-9a-f]{38}(?:\.[0-9]+)?)?",p)]; print("Unexpected removed paths:",bad); raise SystemExit(bool(bad))'; \
+    python3 /tmp/validate-removed-paths.py /tmp/removed-paths; \
     sort -r /tmp/removed-paths > /tmp/removed-paths-reverse; \
     rm -f /tmp/paths-before /tmp/paths-after
 
