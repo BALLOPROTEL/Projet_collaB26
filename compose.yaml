@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: collector_catalog
       POSTGRES_USER: collector_catalog
-      POSTGRES_PASSWORD: catalog_dev
+      POSTGRES_PASSWORD: "${CATALOG_DB_PASSWORD:?Configure CATALOG_DB_PASSWORD in the environment or local .env}"
     ports:
       - "${BIND_HOST:-127.0.0.1}:5434:5432"
     volumes:
@@ -28,7 +28,7 @@ services:
     environment:
       POSTGRES_DB: collector_listing
       POSTGRES_USER: collector_listing
-      POSTGRES_PASSWORD: listing_dev
+      POSTGRES_PASSWORD: "${LISTING_DB_PASSWORD:?Configure LISTING_DB_PASSWORD in the environment or local .env}"
     ports:
       - "${BIND_HOST:-127.0.0.1}:5435:5432"
     volumes:
@@ -95,7 +95,11 @@ services:
     container_name: collector-catalog-service
     environment:
       PORT: 3001
-      DATABASE_URL: postgresql://collector_catalog:catalog_dev@catalog-db:5432/collector_catalog
+      PGHOST: catalog-db
+      PGPORT: "5432"
+      PGDATABASE: collector_catalog
+      PGUSER: collector_catalog
+      PGPASSWORD: "${CATALOG_DB_PASSWORD:?Configure CATALOG_DB_PASSWORD in the environment or local .env}"
       RABBITMQ_URL: amqp://collector:collector_rabbit@rabbitmq:5672
       REDIS_URL: redis://redis:6379
     ports:
@@ -120,7 +124,11 @@ services:
     container_name: collector-listing-service
     environment:
       PORT: 3002
-      DATABASE_URL: postgresql://collector_listing:listing_dev@listing-db:5432/collector_listing
+      PGHOST: listing-db
+      PGPORT: "5432"
+      PGDATABASE: collector_listing
+      PGUSER: collector_listing
+      PGPASSWORD: "${LISTING_DB_PASSWORD:?Configure LISTING_DB_PASSWORD in the environment or local .env}"
       RABBITMQ_URL: amqp://collector:collector_rabbit@rabbitmq:5672
       KEYCLOAK_ISSUER: "${KEYCLOAK_ISSUER:-http://localhost:8082/realms/collector}"
       KEYCLOAK_AUDIENCE: collector-listing-api

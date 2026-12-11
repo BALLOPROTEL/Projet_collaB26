@@ -112,15 +112,15 @@ Tous les membres doivent idéalement tester le **même commit de `main`**.
 
 ## 4. Premier démarrage propre
 
-Pour un premier démarrage, après une grosse évolution d'architecture ou en cas d'environnement local incohérent :
+Pour une installation **neuve, sans volumes PostgreSQL existants**, générer les identifiants locaux une seule fois :
 
 ```bash
-docker compose down --remove-orphans -v
+bash scripts/prepare-postgres-env.sh --compose .env
 docker compose up -d --build
 docker compose ps
 ```
 
-Attention : `-v` supprime les données locales de démonstration de Collector.shop. Ne pas l'utiliser pour un simple redémarrage si l'on souhaite conserver ses données locales.
+Si `.env` existe déjà ou si les volumes sont initialisés, conserver les paramètres et les mots de passe existants. Voir le [guide PostgreSQL](../security/remediation-postgres-credentials.md). Ne jamais utiliser `docker compose down -v` pour appliquer cette évolution.
 
 Pour un démarrage normal :
 

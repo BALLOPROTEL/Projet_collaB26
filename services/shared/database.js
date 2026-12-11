@@ -1,11 +1,15 @@
 export function createDatabasePool(Pool) {
-  const connectionString = process.env.DATABASE_URL;
+  const { DATABASE_URL, PGHOST, PGDATABASE, PGUSER, PGPASSWORD, PGPORT = "5432" } = process.env;
+  if (DATABASE_URL) return new Pool({ connectionString: DATABASE_URL });
 
-  if (!connectionString) {
-    throw new Error("DATABASE_URL environment variable is required");
+  if (!PGHOST || !PGDATABASE || !PGUSER || !PGPASSWORD) {
+    throw new Error("DATABASE_URL or complete PGHOST, PGDATABASE, PGUSER and PGPASSWORD configuration is required");
   }
-
-  return new Pool({ connectionString });
+  const port = Number(PGPORT);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("PGPORT must be a valid TCP port");
+  }
+  return new Pool({ host: PGHOST, database: PGDATABASE, user: PGUSER, password: PGPASSWORD, port });
 }
 
 export async function initializeDatabase(pool, name, initialize) {

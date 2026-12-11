@@ -45,6 +45,7 @@ validate:
 
     - grep -q "gitlab.com/BALLOPROTEL/Projet_collaB26.git" infra/jenkins/jenkins.yaml
 
+    - bash scripts/prepare-postgres-env.sh --compose .env
     - docker compose config -q
     - docker compose -f compose.jenkins.yaml config -q
     - kubectl kustomize infra/k8s >/tmp/collector-k8s.yaml
@@ -126,6 +127,7 @@ quality:
 
     - docker version
     - docker compose version
+    - bash scripts/prepare-postgres-env.sh --compose .env
 
     - npm ci
 

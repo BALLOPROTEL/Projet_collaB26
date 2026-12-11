@@ -18,12 +18,20 @@ done
 echo "=== Collector.shop / Kind ==="
 echo "Cluster: $CLUSTER_NAME"
 
-echo "=== Libération des ports Docker Compose ==="
-docker compose down --remove-orphans || true
-
 if kind get clusters 2>/dev/null | grep -Fxq "$CLUSTER_NAME"; then
-  echo "Cluster Kind existant détecté : recréation pour garantir les port mappings."
+  if [[ "${KIND_RECREATE:-0}" != "1" ]]; then
+    echo "ERREUR: cluster existant. Sauvegarder les données, puis confirmer explicitement KIND_RECREATE=1 si le cluster de démo est jetable." >&2
+    exit 1
+  fi
+  echo "Recréation explicitement autorisée du cluster de démonstration."
   kind delete cluster --name "$CLUSTER_NAME"
+fi
+
+echo "=== Libération des ports Docker Compose ==="
+if docker compose config -q >/dev/null 2>&1; then
+  docker compose down --remove-orphans
+else
+  echo "Configuration Compose absente/incomplète : arrêt non effectué. Libérer manuellement les ports si nécessaire."
 fi
 
 echo "=== Construction des images Collector.shop ==="
@@ -55,6 +63,14 @@ do
 done
 
 echo "=== Déploiement Kubernetes ==="
+# Fresh cluster only. Credentials are generated outside the Git manifests.
+kubectl apply -f infra/k8s/00-namespace.yaml
+secret_dir="$(mktemp -d)"
+trap 'rm -rf -- "$secret_dir"' EXIT
+bash scripts/prepare-postgres-env.sh --kind "$secret_dir/postgres.env"
+kubectl -n "$NAMESPACE" create secret generic collector-postgres-secrets --from-env-file="$secret_dir/postgres.env"
+rm -rf -- "$secret_dir"
+trap - EXIT
 kubectl apply -k infra/k8s
 
 echo "=== Attente des Deployments ==="
