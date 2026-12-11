@@ -243,3 +243,18 @@ Le volume nommé conserve credentials, outils et historique. Ne pas utiliser `do
 ### Certification finale — builds #3 et #4
 
 Les deux builds locaux sur `e6d7284` sont certifiés, nominal SUCCESS et rouge exclusivement volontaire. Consulter [les preuves et limites](preuves-cicd-2026-12-10.md). Cette certification supersède les états historiques d'attente documentés ci-dessus. Les captures finales restent à conserver (#20/#6).
+
+
+### Réconciliation historique de la contribution Jenkins — FINAL-07
+
+La PR [#30](https://github.com/BALLOPROTEL/Projet_collaB26/pull/30) est réconciliée en conservant comme parent historique son ancien head `946db330493cd4e63f7b3be61730c9805699099a`, qui contient les trois commits de la contribution originale de Nouhaila (head `8d8a956df8c53c091c9a5ac4bda40fba730e9e1b`). Le contenu technique de référence reste celui de `main@35ad83af91d18f86e27caad1e84639e502108ae9` : aucune régression vers les anciens manifests ni réintroduction du workflow expérimental `jenkins-recipe.yml`.
+
+| Contribution historique | Situation dans main consolidé |
+|---|---|
+| Checkout SCM, job collector-shop | Conservés ; GitHub, branche main et Jenkinsfile versionné. |
+| Installation npm ci, lint, tests, build, audit | Conservés et renforcés (ignore-scripts, couverture JS/Python, SonarCloud bloquant). |
+| Construction Compose, attente des services, recette distribuée | Conservées ; Buildx/BuildKit, frontend interne 8080 et protection des volumes PostgreSQL ajoutés. |
+| Nettoyage non destructif et échec intentionnel | Conservés ; DEMO_FAILURE provisionné dès la création du job. |
+| Ancien workflow Jenkins automatisé de #30 | Non réintroduit : deux findings P1 historiques (paramètre non provisionné, checkout léger d'un SHA brut). La configuration actuelle provisionne les paramètres et sélectionne main ; la recette image moderne est distincte. |
+
+La réconciliation doit être intégrée par **merge commit, pas squash**, pour conserver l'ascendance de la contribution originale. La certification historique des builds #3/#4 sur e6d7284 reste valide pour cette baseline. Elle ne remplace pas les deux builds locaux sur la version finale, suivis dans #20 ; ne pas fermer ce dernier sur la seule réconciliation Git. La recette image Jenkins [48863387833](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48863387833) est également une preuve distincte. Ne pas supprimer de volumes.

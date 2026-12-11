@@ -737,10 +737,10 @@ Les résultats CI ci-dessous concernent la base de référence, pas une validati
 | R06-06 | USER | Publier D02 avec photo ; ouvrir le catalogue dans une session anonyme et vérifier la photo. | E2E photo réelle, URL publique 200 | À faire |
 | R06-07 | Équipe technique | Exécuter scripts/test-microservices.sh ; Listing, RabbitMQ, Catalog et Notification confirmés. | Recette distribuée PASS, Redis testé séparément | À faire |
 | R06-08 | ADMIN | Se connecter, ouvrir Administration, statistiques réelles visibles ; accès 200. | E2E ADMIN réel, /admin/stats 200 | À faire |
-| R06-09 | USER / ADMIN | Se déconnecter ; vérifier disparition des panneaux privés et refus API sans token ; aucun jeton dans les captures. | Smoke 401 sans/invalide, contrôles 403/200 ; déconnexion manuelle à confirmer | À faire |
+| R06-09 | USER / ADMIN | Se déconnecter ; vérifier disparition des panneaux privés et refus API sans token ; aucun jeton dans les captures. | Smoke 401 sans/invalide, contrôles 403/200 ; E2E USER et ADMIN logout réels, reload puis nouveau login Keycloak (CI 48874519470) | À faire |
 | R06-10 | Roger / équipe | Vérifier compréhension de l'UX, limites du prototype, absence de fausse transaction. | Lecture backlog, UX #18 fermée ; appréciation humaine non automatisée | À faire |
 
-Les 9 E2E incluent également deux tests de robustesse (rendu littéral des balises et échec inattendu du démarrage). Ne pas les présenter comme des parcours utilisateurs supplémentaires. Les cas simulés de R06-03 ne doivent pas conduire à provoquer une panne sur une stack utilisée par d'autres.
+Les 11 E2E certifiés sur main 35ad83af incluent également deux tests de robustesse (rendu littéral des balises et échec inattendu du démarrage). Ne pas les présenter comme des parcours utilisateurs supplémentaires. Les cas simulés de R06-03 ne doivent pas conduire à provoquer une panne sur une stack utilisée par d'autres.
 
 ### 18.3 Scénario de soutenance proposé (segment fonctionnel 4 minutes, à arbitrer en FINAL-08)
 
@@ -758,7 +758,7 @@ Prévoir des captures expurgées en secours si le direct échoue. Ne pas présen
 
 - [x] Cadrage des 24 stories V1 et 7 évolutions conservé, état prototype documenté dans le [backlog](../01-product-owner/backlog-fonctionnel.md).
 - [x] Scénario, annonces fictives et matrice de recette préparés.
-- [x] Preuves automatisées historiques de la base certifiée référencées (9 E2E, recette distribuée, CI complète).
+- [x] Preuves automatisées consolidées : [CI 48874519470](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48874519470) SUCCESS sur main 35ad83af, 11/11 E2E, recette distribuée PASS, p95 60,14 ms / 300 requêtes. Les tests de déconnexion prouvent la fin de session navigateur, pas la révocation des anciens jetons.
 - [ ] Exécution collective R06-01 à R06-10 avec SHA, date, participants, résultats et captures expurgées ; défauts bloquants traités, cas non testés explicités.
 - [ ] Validation de Roger : backlog et UX acceptés ou réserves documentées ; pas d'approbation en son nom.
 - [ ] Validation du scénario et du contenu PO pour FINAL-08 ; répétition chronométrée reportée à FINAL-09.
