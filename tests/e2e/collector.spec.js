@@ -282,3 +282,30 @@ test("ADMIN accède à une vue d'administration lisible", async ({ page }, testI
   await expect(page.locator("#private-area")).toBeVisible();
   await capturePanel(page, "#admin-panel", testInfo.outputPath("ux-admin.png"));
 });
+
+test("un échec inattendu du démarrage reste géré sans ouvrir la session", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const diagnostic = page.waitForEvent("console", {
+    predicate: message => message.type() === "error" && message.text().includes("Application initialization failed:")
+  });
+  await page.addInitScript(() => {
+    const original = Element.prototype.setAttribute;
+    let injected = false;
+    Element.prototype.setAttribute = function (name, value) {
+      if (!injected && this.id === "catalog" && name === "aria-busy" && value === "true") {
+        injected = true;
+        throw new Error("startup fixture");
+      }
+      return original.call(this, name, value);
+    };
+  });
+  await page.goto("/");
+  await diagnostic;
+  await expect(page.locator("#auth-status")).toHaveAttribute("data-ready", "false");
+  await expect(page.locator("#auth-status")).toContainText("La connexion est indisponible");
+  await expect(page.locator("#private-area")).toBeHidden();
+  await expect(page.locator("#admin-panel")).toBeHidden();
+  await expect(page.locator("#profile-menu-wrap")).toBeHidden();
+  expect(errors).toEqual([]);
+});

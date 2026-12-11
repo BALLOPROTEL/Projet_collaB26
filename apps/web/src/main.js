@@ -1,5 +1,6 @@
 import Keycloak from "keycloak-js";
 import { renderAppShell } from "./app-shell.js";
+import { createBootFailureHandler } from "./boot-failure.js";
 import { escapeHtml, formatPrice, friendlyRoles } from "./ui-utils.js";
 import "./style.css";
 
@@ -398,4 +399,4 @@ async function boot() {
   renderSession();
 }
 
-boot();
+boot().catch(createBootFailureHandler(state, renderSession));
