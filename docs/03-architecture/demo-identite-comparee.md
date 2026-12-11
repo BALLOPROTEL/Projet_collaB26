@@ -4,7 +4,7 @@
 
 ## Objectif et périmètre
 
-La [matrice de comparaison](comparaison-keycloak-auth0.md) retient l'identité comme technologie applicative comparative. Le scénario doit être exécuté réellement avec les deux fournisseurs, pas seulement présenté en slides. Keycloak demeure l'IdP du prototype ; ne pas modifier la configuration de production du prototype, ni ses contrats API. Le démonstrateur sera séparé, exécuté sur le poste de l'équipe avec des comptes fictifs. L'état de ce document est **préparation**, pas certification.
+La [matrice de comparaison](comparaison-keycloak-auth0.md) retient l'identité comme technologie applicative comparative. Le scénario doit être exécuté réellement avec les deux fournisseurs, pas seulement présenté en slides. Keycloak demeure l'IdP du prototype ; ne pas modifier la configuration de production du prototype, ni ses contrats API. Le démonstrateur sera séparé, exécuté sur le poste de l'équipe avec des comptes fictifs. L'implémentation et la CI sont certifiées ; la recette HTTP des deux fournisseurs a été validée par le Lead Dev. Les preuves et limites sont consignées dans [le bilan de recette](preuves-identite-2026-12-10.md).
 
 ## Contrat commun
 
@@ -43,19 +43,19 @@ Références fournisseur : [Authorization Code avec PKCE](https://auth0.com/docs
 
 ## B — Implémenter et tester le démonstrateur
 
-- [ ] Environnement Keycloak de comparaison isolé (realm, client, audience, deux utilisateurs).
-- [ ] Client PKCE avec callback sécurisé, sans journalisation des tokens.
-- [ ] API commune et adaptateurs de droits ; vérifier issuer/audience/signature/expiration ; distinguer 401/403.
-- [ ] Tests unitaires déterministes avec jetons de test signés et cas de refus ; les fixtures ne sont pas une preuve réelle Auth0.
-- [ ] CI et Quality Gate verts sur le SHA de la PR ; garder la couverture et les contrôles existants.
+- [x] Environnement Keycloak de comparaison isolé (realm, client, audience, deux utilisateurs).
+- [x] Client PKCE avec callback sécurisé, sans journalisation des tokens.
+- [x] API commune et adaptateurs de droits ; vérifier issuer/audience/signature/expiration ; distinguer 401/403.
+- [x] Tests unitaires déterministes avec jetons de test signés et cas de refus ; les fixtures ne sont pas une preuve réelle Auth0.
+- [x] CI et Quality Gate verts sur le SHA de la PR ; garder la couverture et les contrôles existants.
 
 ## C — Recette réelle Keycloak puis Auth0
 
 Pour chaque fournisseur, enregistrer les six statuts HTTP réels, la durée de mise en place, les actions nécessaires dans le tableau de bord, les limites rencontrées et le SHA du démonstrateur. Capturer les réponses anonymisées et le rôle attribué dans l'IdP, sans valeur de JWT, identifiant personnel ou secret.
 
-- [ ] Keycloak : 6/6 avec vrais jetons du realm de démo.
-- [ ] Auth0 : 6/6 avec vrais jetons du tenant.
-- [ ] Jetons invalides, expirés, mauvaise audience et issuer croisé refusés.
+- [x] Keycloak : 6/6 déclaré par le Lead Dev ; logs/captures à archiver.
+- [x] Auth0 : 6/6, logs transmis ; héritage des rôles à vérifier.
+- [x] Jetons invalides, expirés, mauvaise audience et issuer croisé refusés dans les tests automatisés (fixtures RSA locales).
 - [ ] Tableau final comparatif observé, limites et décision Keycloak justifiée.
 - [ ] Captures et scénario court pour le jury ; clôturer #3 seulement après les deux preuves.
 
@@ -64,7 +64,7 @@ La recette Jenkins #3/#4 a déjà démontré USER autorisé et refusé, ADMIN au
 
 ### Décision finale du Lead Dev — 10/12/2026
 
-Après relecture des consignes CESI, p. 2/4 ([source](https://drive.google.com/file/d/13rOPF9HDmj9V7rje1Bh1Ll1_0Rf3Qti7/view)), le Lead Dev confirme la démonstration comparative réelle Keycloak/Auth0. Cette décision supersède l'abandon temporaire d'Auth0. Auth0 ne sera jamais intégré au prototype Collector.shop : uniquement un démonstrateur indépendant, comptes fictifs, aucun secret versionné, aucun abonnement payant sans accord. Keycloak demeure l'unique IdP applicatif. La preuve Auth0 reste à produire.
+Après relecture des consignes CESI, p. 2/4 ([source](https://drive.google.com/file/d/13rOPF9HDmj9V7rje1Bh1Ll1_0Rf3Qti7/view)), le Lead Dev confirme la démonstration comparative réelle Keycloak/Auth0. Cette décision supersède l'abandon temporaire d'Auth0. Auth0 ne sera jamais intégré au prototype Collector.shop : uniquement un démonstrateur indépendant, comptes fictifs, aucun secret versionné, aucun abonnement payant sans accord. Keycloak demeure l'unique IdP applicatif. Les résultats ultérieurs figurent dans le bilan de recette.
 
 
 ## Exécution locale — FINAL-04C-C
@@ -100,3 +100,8 @@ Même URL locale et mêmes trois profils ; utiliser les comptes fictifs créés 
 ### Incident CI initial — contrôle Host
 
 Le run 48625493564 du SHA 74e0dee a réussi 29 tests sur 30. Le client fetch de Node normalisait l'en-tête Host, donc le test de refus ne transmettait pas réellement la valeur hostile. Une reproduction locale sous Node 22.16.0 a confirmé : fetch transmet le Host de l'URL (200) ; node:http transmet le Host explicite (400). Le test utilise désormais node:http avec cas nominal, Host inattendu et cible absolue d'une autre origine. La protection serveur reste inchangée. Ajout du callback sans code comme cas négatif. Attendre la nouvelle CI avant de certifier la correction.
+
+
+## Bilan du 10/12/2026
+
+Voir [les preuves et limites](preuves-identite-2026-12-10.md). Matrice 12/12 selon validation manuelle Keycloak et logs Auth0 transmis. Vérifier les affectations et l'héritage RBAC Auth0, conserver les captures et arrêter les environnements de démonstration. La validation de la dérogation par Oumou reste à consigner.

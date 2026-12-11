@@ -46,6 +46,12 @@ jobs:
 
           grep -Fq 'https://github.com/BALLOPROTEL/Projet_collaB26.git' infra/jenkins/jenkins.yaml
 
+          bash scripts/test-postgres-env.sh
+          if env -u CATALOG_DB_PASSWORD -u LISTING_DB_PASSWORD docker compose --env-file /dev/null config -q >/dev/null 2>&1; then
+            echo "PostgreSQL credentials must be required" >&2
+            exit 1
+          fi
+          bash scripts/prepare-postgres-env.sh --compose .env
           docker compose config -q
 
           JENKINS_ADMIN_PASSWORD=ci-placeholder-not-a-secret docker compose -f compose.jenkins.yaml config -q
@@ -269,6 +275,7 @@ jobs:
 
       - name: Build and pull container images
         run: |
+          bash scripts/prepare-postgres-env.sh --compose .env
           docker compose build
           docker compose pull --ignore-buildable
 
@@ -415,7 +422,9 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Start microservices
-        run: docker compose up -d --build
+        run: |
+          bash scripts/prepare-postgres-env.sh --compose .env
+          docker compose up -d --build
 
       - name: Wait for gateway
         shell: bash

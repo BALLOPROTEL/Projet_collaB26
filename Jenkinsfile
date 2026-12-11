@@ -50,6 +50,20 @@ pipeline {
           docker compose version
           docker buildx version
           docker buildx inspect --bootstrap
+          # Never replace credentials for already-initialized database volumes.
+          if ! docker compose config -q >/dev/null 2>&1; then
+            if [ -e .env ] || [ -L .env ]; then
+              echo "Configuration .env incomplète : consulter le guide PostgreSQL." >&2
+              exit 1
+            fi
+            volumes=$(docker volume ls --format '{{.Name}}')
+            if printf '%s\n' "$volumes" | grep -Fxq "${COMPOSE_PROJECT_NAME}_collector_catalog_pgdata" ||
+               printf '%s\n' "$volumes" | grep -Fxq "${COMPOSE_PROJECT_NAME}_collector_listing_pgdata"; then
+              echo "Volumes PostgreSQL existants : renseigner les identifiants existants dans le workspace Jenkins, sans réinitialiser les bases." >&2
+              exit 1
+            fi
+            bash scripts/prepare-postgres-env.sh --compose .env
+          fi
           docker compose config -q
           echo "Repository structure OK"
         '''
