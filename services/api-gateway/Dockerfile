@@ -11,7 +11,8 @@ COPY services/api-gateway/package.json ./package.json
 
 RUN npm install --omit=dev --no-audit --no-fund
 
-COPY services/api-gateway/src ./src
+COPY services/api-gateway/src ./services/api-gateway/src
+COPY services/shared ./services/shared
 
 FROM alpine:3.24 AS runtime
 
@@ -32,4 +33,4 @@ EXPOSE 3000
 
 USER node
 
-CMD ["dumb-init", "node", "src/server.js"]
+CMD ["dumb-init", "node", "services/api-gateway/src/server.js"]
