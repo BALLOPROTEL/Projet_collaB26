@@ -17,5 +17,5 @@ tar -cf - infra/keycloak/validate-removed-paths.py tests/keycloak/test_validate_
     python -m coverage xml --rcfile=tests/keycloak/coverage.ini -o /tmp/python-coverage.xml >&2
     cat /tmp/python-coverage.xml
   ' > "$output"
-test -s "$output"
+[[ -s "$output" ]]
 mv -- "$output" coverage/python-coverage.xml
