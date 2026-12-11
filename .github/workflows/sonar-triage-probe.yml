@@ -55,7 +55,7 @@ jobs:
             const all = [];
             let total;
             for (let p = 1; p <= 50; p++) {
-              const data = await get('/api/issues/search', { componentKeys: project, branch: 'main', ps: '100', p: String(p), ...params });
+              const data = await get('/api/issues/search', { componentKeys: project, pullRequest: '60', ps: '100', p: String(p), ...params });
               if (!Array.isArray(data.issues)) throw new Error('Missing issue list');
               total = data.paging?.total ?? data.total;
               if (!Number.isInteger(total)) throw new Error('Missing issue count');
@@ -67,18 +67,10 @@ jobs:
           }
           await record('open-all', () => issues({ resolved: 'false' }));
           await record('new-open', () => issues({ resolved: 'false', sinceLeakPeriod: 'true' }));
-          await record('new-open-alternative', () => issues({ issueStatuses: 'OPEN,CONFIRMED', inNewCodePeriod: 'true' }));
-          await record('accepted-identity', () => issues({ issues: 'AaJha_K9dTQR7A1xFGCt,AaJha_K9dTQR7A1xFGCu' }));
-          await record('measures', async () => {
-            const d = await get('/api/measures/component', { component: project, branch: 'main', metricKeys: 'violations,new_violations,new_coverage,new_duplicated_lines_density,new_security_hotspots' });
-            return { component: d.component?.key, measures: d.component?.measures };
-          });
-          await record('quality-gate', () => get('/api/qualitygates/project_status', { projectKey: project, branch: 'main' }));
-          await record('analysis-history', async () => {
-            const d = await get('/api/project_analyses/search', { project, branch: 'main', ps: '20' });
-            return { paging: d.paging, analyses: d.analyses?.map(a => ({ key: a.key, date: a.date, revision: a.revision, projectVersion: a.projectVersion, events: a.events?.map(e=>({category:e.category,name:e.name})) })) };
-          });
-          save('results', { project, branch: 'main', capturedAt: new Date().toISOString(), results });
+          await record('quality-gate', () => get('/api/qualitygates/project_status', { projectKey: project, pullRequest: '60' }));
+          save('results', { project, pullRequest: '60', capturedAt: new Date().toISOString(), results });
+          const inventory = JSON.parse((await import('node:fs')).readFileSync(out + 'open-all.json', 'utf8'));
+          console.log(JSON.stringify(inventory,null,2));
           console.log(JSON.stringify(results, null, 2));
           if (!results.find(x => x.name === 'open-all')?.ok) process.exitCode = 1;
           JS
@@ -86,7 +78,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sonar-triage-41
+          name: sonar-triage-pr60
           path: sonar-evidence/
           retention-days: 7
           if-no-files-found: error
