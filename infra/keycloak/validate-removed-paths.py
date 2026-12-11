@@ -1,7 +1,6 @@
 """Fail closed unless removed paths are obsolete ELF build-id entries."""
 import re
 import sys
-from pathlib import Path
 
 
 BUILD_ID_PATH = re.compile(
@@ -10,7 +9,7 @@ BUILD_ID_PATH = re.compile(
 
 
 def main():
-    paths = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+    paths = sys.stdin.read().splitlines()
     bad = [path for path in paths if not BUILD_ID_PATH.fullmatch(path)]
     print("Unexpected removed paths:", bad)
     return int(bool(bad))

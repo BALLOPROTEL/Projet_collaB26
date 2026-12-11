@@ -88,11 +88,16 @@ jobs:
           npm run test:coverage
           test -s coverage/lcov.info
 
+      - name: Keycloak validator unit tests and Python coverage
+        run: bash scripts/test-keycloak-validator-coverage.sh
+
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
-          path: coverage/lcov.info
+          path: |
+            coverage/lcov.info
+            coverage/python-coverage.xml
           if-no-files-found: error
           retention-days: 7
 
@@ -141,6 +146,7 @@ jobs:
             exit 1
           fi
           test -s coverage/lcov.info
+          test -s coverage/python-coverage.xml
           test -s sonar-cloud.properties
 
       - name: Analyze and enforce Quality Gate

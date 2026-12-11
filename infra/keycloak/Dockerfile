@@ -23,7 +23,7 @@ RUN set -eu; \
     done; \
     find /mnt/rootfs -mindepth 1 -printf '%P\n' | sort -u > /tmp/paths-after; \
     comm -23 /tmp/paths-before /tmp/paths-after > /tmp/removed-paths; \
-    python3 /tmp/validate-removed-paths.py /tmp/removed-paths; \
+    python3 /tmp/validate-removed-paths.py < /tmp/removed-paths; \
     sort -r /tmp/removed-paths > /tmp/removed-paths-reverse; \
     rm -f /tmp/paths-before /tmp/paths-after
 

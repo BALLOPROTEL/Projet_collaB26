@@ -86,6 +86,8 @@ pipeline {
       steps {
         sh 'npm run test:coverage'
         sh 'test -s coverage/lcov.info'
+        sh 'bash scripts/test-keycloak-validator-coverage.sh'
+        sh 'test -s coverage/python-coverage.xml'
       }
     }
 
