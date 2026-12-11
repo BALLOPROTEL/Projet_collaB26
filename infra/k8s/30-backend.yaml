@@ -54,11 +54,19 @@ spec:
           env:
             - name: PORT
               value: "3001"
-            - name: DATABASE_URL
+            - name: PGHOST
+              value: catalog-db
+            - name: PGPORT
+              value: "5432"
+            - name: PGDATABASE
+              value: collector_catalog
+            - name: PGUSER
+              value: collector_catalog
+            - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: collector-demo-secrets
-                  key: catalog-database-url
+                  name: collector-postgres-secrets
+                  key: catalog-db-password
             - name: RABBITMQ_URL
               valueFrom:
                 secretKeyRef:
@@ -145,11 +153,19 @@ spec:
           env:
             - name: PORT
               value: "3002"
-            - name: DATABASE_URL
+            - name: PGHOST
+              value: listing-db
+            - name: PGPORT
+              value: "5432"
+            - name: PGDATABASE
+              value: collector_listing
+            - name: PGUSER
+              value: collector_listing
+            - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: collector-demo-secrets
-                  key: listing-database-url
+                  name: collector-postgres-secrets
+                  key: listing-db-password
             - name: RABBITMQ_URL
               valueFrom:
                 secretKeyRef:
@@ -157,6 +173,8 @@ spec:
                   key: rabbitmq-url
             - name: KEYCLOAK_ISSUER
               value: http://localhost:8082/realms/collector
+            - name: KEYCLOAK_AUDIENCE
+              value: collector-listing-api
             - name: KEYCLOAK_JWKS_URL
               value: http://keycloak:8080/realms/collector/protocol/openid-connect/certs
           ports:

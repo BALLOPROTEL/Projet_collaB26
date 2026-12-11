@@ -38,6 +38,41 @@ test("Database pool rejects missing DATABASE_URL", () => {
   }
 });
 
+test("Database pool accepts separate PostgreSQL variables and literal special characters", () => {
+  const values = { DATABASE_URL: undefined, PGHOST: "localhost", PGDATABASE: "fixture_db", PGUSER: "fixture_user", PGPASSWORD: "fixture:@/%", PGPORT: "5434" };
+  const saved = Object.fromEntries(Object.keys(values).map(key => [key, process.env[key]]));
+  class FakePool {
+    constructor(options) { this.options = options; }
+  }
+  try {
+    for (const [key, value] of Object.entries(values)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    assert.deepEqual(createDatabasePool(FakePool).options, {
+      host: "localhost", database: "fixture_db", user: "fixture_user", password: values.PGPASSWORD, port: 5434
+    });
+    delete process.env.PGPORT;
+    assert.equal(createDatabasePool(FakePool).options.port, 5432);
+    process.env.PGPORT = "0";
+    assert.throws(() => createDatabasePool(FakePool), /PGPORT/);
+    process.env.PGPORT = "invalid";
+    assert.throws(() => createDatabasePool(FakePool), /PGPORT/);
+    process.env.PGPORT = "65536";
+    assert.throws(() => createDatabasePool(FakePool), /PGPORT/);
+    process.env.PGPORT = "5432";
+    delete process.env.PGPASSWORD;
+    assert.throws(() => createDatabasePool(FakePool), /DATABASE_URL/);
+    process.env.DATABASE_URL = "postgresql://localhost/test";
+    assert.deepEqual(createDatabasePool(FakePool).options, { connectionString: process.env.DATABASE_URL });
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 test("Database initialization succeeds", async () => {
   const queries = [];
   let initialized = false;
