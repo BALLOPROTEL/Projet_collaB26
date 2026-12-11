@@ -160,7 +160,7 @@ test("failed upstream photo transfer never receives public cache headers", async
     return response;
   };
   try {
-    const response = await fetch(origin + "/api/listings/1/photo", { signal: AbortSignal.timeout(5000) });
+    const response = await fetch(origin + "/api/listings/1/photo", { signal: globalThis.AbortSignal.timeout(5000) });
     assert.equal(receivedHeaders, true);
     assert.equal(bodyReadStarted, true);
     assertJson(response, 502);
