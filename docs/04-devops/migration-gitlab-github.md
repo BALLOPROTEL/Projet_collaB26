@@ -97,3 +97,10 @@ Les trois têtes sont identiques avant migration. Aucun tag ni milestone dans Gi
 - Invitations et affectations de l'équipe en toute dernière étape.
 - Reconfigurer les intégrations et secrets éventuels sans les copier dans Git.
 - Conserver le dépôt GitLab et son historique tant que la recette n'est pas terminée.
+
+
+## Clôture finale — règle du Owner (11/12/2026)
+
+GitHub `BALLOPROTEL/Projet_collaB26` est la source Git de référence du prototype ; GitLab demeure l'historique de migration. La clôture FINAL-09 exige 0 issue ouverte, 0 PR ouverte, uniquement `main` protégée, Kanban réconcilié, README et preuves alignés sur le SHA final. Suivi principal : [#6](https://github.com/BALLOPROTEL/Projet_collaB26/issues/6). Fermer les tickets sur preuves ou arbitrage explicite (completed/not_planned), sans inventer des validations ni supprimer l'historique. Préserver les données, contributions et preuves avant de retirer des branches ; une PR squashée ne garantit pas que son head soit ancêtre de main.
+
+La réconciliation historique de #30 conserve ses commits et la contribution originale de Nouhaila sans restaurer son workflow de recette obsolète. Voir [demo-jenkins.md](demo-jenkins.md#réconciliation-historique-de-la-contribution-jenkins--final-07). La recette Jenkins locale consolidée reste suivie dans #20.
