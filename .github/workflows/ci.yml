@@ -213,7 +213,7 @@ jobs:
 
           test -s "$raw/semgrep.json"
 
-          jq '{results: [.results[] | {check_id, path, start, end, severity: .extra.severity}], error_count: (.errors | length)}' \
+          jq '{results: [.results[] | {check_id, path, start, end, severity: .extra.severity}], error_count: (.errors | length), errors: [.errors[]? | {type, code, level, path, spans: [.spans[]? | {file, start: {line: .start.line, col: .start.col}, end: {line: .end.line, col: .end.col}}]}]}' \
             "$raw/semgrep.json" > security-reports/semgrep.json
 
           exit "$result"

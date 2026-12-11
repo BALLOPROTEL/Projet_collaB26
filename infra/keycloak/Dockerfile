@@ -32,8 +32,8 @@ COPY --from=rpm-patch /mnt/rootfs/ /
 # COPY overlays files but does not propagate deletions from the RPM transaction.
 # Reconcile only the validated paths, children before parents. No recursive deletion.
 USER 0
-RUN --mount=type=bind,from=rpm-patch,source=/tmp/removed-paths-reverse,target=/tmp/removed-build-ids,ro \
-    set -eu; \
+COPY --from=rpm-patch /tmp/removed-paths-reverse /tmp/removed-build-ids
+RUN set -eu; \
     while IFS= read -r path; do \
       case "$path" in usr/lib/.build-id/*) ;; *) exit 1 ;; esac; \
       if [ -L "/$path" ]; then rm -- "/$path"; \
@@ -41,6 +41,7 @@ RUN --mount=type=bind,from=rpm-patch,source=/tmp/removed-paths-reverse,target=/t
       elif [ -e "/$path" ]; then echo "Unexpected non-link build-id entry: $path"; exit 1; fi; \
       test ! -e "/$path"; test ! -L "/$path"; \
     done < /tmp/removed-build-ids; \
+    rm -- /tmp/removed-build-ids; \
     for binary in /usr/bin/dnf /usr/bin/microdnf /usr/bin/yum; do test ! -e "$binary"; done
 
 USER 1000
