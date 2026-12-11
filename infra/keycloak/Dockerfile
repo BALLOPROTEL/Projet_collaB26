@@ -22,15 +22,26 @@ RUN set -eu; \
     done; \
     find /mnt/rootfs -mindepth 1 -printf '%P\n' | sort -u > /tmp/paths-after; \
     comm -23 /tmp/paths-before /tmp/paths-after > /tmp/removed-paths; \
-    if [ -s /tmp/removed-paths ]; then \
-      echo 'RPM update removed original paths; overlay would be incomplete'; \
-      cat /tmp/removed-paths; exit 1; \
-    fi; \
-    rm -f /tmp/paths-before /tmp/paths-after /tmp/removed-paths
+    python3 -c 'import pathlib,re; paths=pathlib.Path("/tmp/removed-paths").read_text().splitlines(); bad=[p for p in paths if not re.fullmatch(r"usr/lib/\.build-id/[0-9a-f]{2}(?:/[0-9a-f]{38}(?:\.[0-9]+)?)?",p)]; print("Unexpected removed paths:",bad); raise SystemExit(bool(bad))'; \
+    sort -r /tmp/removed-paths > /tmp/removed-paths-reverse; \
+    rm -f /tmp/paths-before /tmp/paths-after
 
 # Preserve upstream metadata, entrypoint, and non-root runtime.
 FROM upstream
 COPY --from=rpm-patch /mnt/rootfs/ /
+# COPY overlays files but does not propagate deletions from the RPM transaction.
+# Reconcile only the validated paths, children before parents. No recursive deletion.
+USER 0
+RUN --mount=type=bind,from=rpm-patch,source=/tmp/removed-paths-reverse,target=/tmp/removed-build-ids,ro \
+    set -eu; \
+    while IFS= read -r path; do \
+      case "$path" in usr/lib/.build-id/*) ;; *) exit 1 ;; esac; \
+      if [ -L "/$path" ]; then rm -- "/$path"; \
+      elif [ -d "/$path" ]; then rmdir -- "/$path"; \
+      elif [ -e "/$path" ]; then echo "Unexpected non-link build-id entry: $path"; exit 1; fi; \
+      test ! -e "/$path"; test ! -L "/$path"; \
+    done < /tmp/removed-build-ids; \
+    for binary in /usr/bin/dnf /usr/bin/microdnf /usr/bin/yum; do test ! -e "$binary"; done
 
 USER 1000
 
