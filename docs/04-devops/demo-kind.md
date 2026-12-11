@@ -49,13 +49,15 @@ git pull --ff-only origin main
 bash scripts/kind-up.sh
 ```
 
+Le script crée les identifiants PostgreSQL aléatoires dans un Secret au déploiement, sans les versionner. Un cluster existant n'est plus supprimé sans confirmation : `KIND_RECREATE=1 bash scripts/kind-up.sh` est réservé à un cluster de démonstration jetable après sauvegarde. Ne pas utiliser cette procédure pour migrer un cluster avec des données à conserver.
+
 Le script :
 
-1. arrête la stack Docker Compose pour libérer les ports ;
+1. arrête la stack Docker Compose si sa configuration locale est disponible ;
 2. construit les images Collector.shop ;
 3. crée un cluster Kind neuf ;
 4. charge les images locales dans le nœud Kind ;
-5. applique les manifests avec Kustomize ;
+5. crée le namespace et le Secret PostgreSQL, puis applique les manifests avec Kustomize ;
 6. attend que tous les Deployments deviennent disponibles ;
 7. affiche les Pods et Services.
 

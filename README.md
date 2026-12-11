@@ -72,6 +72,8 @@ Le principe **database per service** est appliqué : Catalog et Listing ne parta
 
 ## Démarrage rapide
 
+Pour une **installation neuve uniquement**, générer les identifiants PostgreSQL locaux avec `bash scripts/prepare-postgres-env.sh --compose .env`. Pour les volumes déjà initialisés, conserver les mots de passe existants dans `.env` et suivre le [guide PostgreSQL](docs/security/remediation-postgres-credentials.md) ; ne pas régénérer les secrets ni supprimer les volumes.
+
 ```bash
 git checkout main
 git pull --ff-only
