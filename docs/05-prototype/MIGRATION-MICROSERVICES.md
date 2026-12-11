@@ -48,4 +48,6 @@ Keycloak -> identité / rôles
 
 ## Ancien backend
 
-Le dossier `apps/api` correspond à la V1 monolithique et est désormais **legacy**. Il n'est plus inclus dans les workspaces npm ni utilisé par Docker Compose. Il pourra être supprimé après la recette de migration.
+Le dossier `apps/api` correspondait à la V1 monolithique, hors workspaces et hors Compose/Kind. La migration est certifiée (recettes microservices, Kind et 11 E2E). FINAL-07 retire le code du monolithe, son workflow de recette dédié et son unique test d'initialisation dans le fichier partagé. Les tests des deux bases actives et les contrôles de sécurité du prototype sont conservés.
+
+Le code, son lockfile, ses tests et la recette historique restent accessibles dans [la baseline certifiée 86268b8d](https://github.com/BALLOPROTEL/Projet_collaB26/tree/86268b8da39affb115d6f85770de8d6001cabc67/apps/api) et la [preuve #61](../security/remediation-legacy-npm.md). Aucun volume ni donnée d'une ancienne installation n'est supprimé ; si une migration de données est nécessaire, utiliser une procédure distincte avec sauvegarde.
