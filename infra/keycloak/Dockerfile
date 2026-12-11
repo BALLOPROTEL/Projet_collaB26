@@ -1,6 +1,6 @@
 # Keep the upstream Keycloak runtime and patch only the affected UBI RPMs.
 FROM quay.io/keycloak/keycloak:26.8.2-4 AS upstream
-FROM registry.access.redhat.com/ubi9/ubi:9 AS rpm-patch
+FROM registry.access.redhat.com/ubi9:latest AS rpm-patch
 USER 0
 COPY --from=upstream / /mnt/rootfs/
 RUN set -eu; \
