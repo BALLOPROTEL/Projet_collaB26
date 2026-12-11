@@ -320,6 +320,9 @@ jobs:
       - name: Start microservices
         run: docker compose up -d --wait --wait-timeout 180
 
+      - name: Verify runtime dependency scope
+        run: bash scripts/test-runtime-dependencies.sh
+
       - name: Distributed integration tests
         run: bash scripts/test-microservices.sh
 
