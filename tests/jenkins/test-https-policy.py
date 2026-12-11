@@ -13,27 +13,37 @@ http_requests = []
 
 
 class PlainHandler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def do_GET(self):
         http_requests.append(self.path)
+        body = b"unexpected HTTP access"
         self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(b"unexpected HTTP access")
+        self.wfile.write(body)
 
 
 class SecureHandler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def do_GET(self):
         if self.path == "/downgrade":
             self.send_response(302)
             self.send_header("Location", f"http://127.0.0.1:{plain.server_port}/target")
+            self.send_header("Content-Length", "0")
             self.end_headers()
         elif self.path == "/redirect":
             self.send_response(302)
             self.send_header("Location", "/ok")
+            self.send_header("Content-Length", "0")
             self.end_headers()
         else:
+            body = b"fixture OK"
             self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(b"fixture OK")
+            self.wfile.write(body)
 
 
 def run_curl(cert, url):

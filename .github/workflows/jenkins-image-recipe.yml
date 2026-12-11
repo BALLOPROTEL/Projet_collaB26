@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'infra/jenkins/**'
-      - 'scripts/test-jenkins-https.py'
+      - 'tests/jenkins/test-https-policy.py'
       - 'infra/postgres/**'
       - 'Jenkinsfile'
       - 'compose.jenkins.yaml'
@@ -27,7 +27,7 @@ jobs:
       - name: Build Jenkins demo image
         run: docker build -f infra/jenkins/Dockerfile -t collector-jenkins-proof:ci .
       - name: Verify Jenkins curl HTTPS protocol restrictions
-        run: python3 scripts/test-jenkins-https.py
+        run: python3 tests/jenkins/test-https-policy.py
       - name: Record actual Node and npm versions from rebuilt Jenkins image
         run: |
           docker run --rm --entrypoint node collector-jenkins-proof:ci --version
