@@ -282,3 +282,19 @@ test("ADMIN accède à une vue d'administration lisible", async ({ page }, testI
   await expect(page.locator("#private-area")).toBeVisible();
   await capturePanel(page, "#admin-panel", testInfo.outputPath("ux-admin.png"));
 });
+
+test("le profil affiche littéralement les balises reçues de l'API", async ({ page }) => {
+  const username = '<b data-security-fixture="profile">Exemple</b>';
+  await page.route("**/api/me", async route => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    await route.fulfill({ response, json: { username, roles: ["USER", "<b>inconnu</b>"] } });
+  });
+  await login(page, "user1", "User123!");
+  const profile = page.locator("#me-output");
+  await expect(profile.locator(".profile-name")).toHaveText(username);
+  await expect(profile.locator("[data-security-fixture]")).toHaveCount(0);
+  await expect(profile.locator(".role-badge")).toHaveText(["Membre"]);
+  await expect(profile.locator(".profile-avatar")).toHaveAttribute("aria-hidden", "true");
+});
