@@ -1,6 +1,8 @@
 import Keycloak from "keycloak-js";
 import { renderAppShell } from "./app-shell.js";
-import { escapeHtml, formatPrice, friendlyRoles } from "./ui-utils.js";
+import { createBootFailureHandler } from "./boot-failure.js";
+import { escapeHtml, formatPrice } from "./ui-utils.js";
+import { renderAccount } from "./account-view.js";
 import "./style.css";
 
 const API_URL =
@@ -190,20 +192,7 @@ async function loadMe() {
   if (!state.authenticated) return;
   try {
     const me = await apiFetch("/me");
-    const username = escapeHtml(me.username ?? state.username ?? "Utilisateur");
-    const roles = friendlyRoles(Array.isArray(me.roles) ? me.roles : []);
-    const initial = escapeHtml(String(me.username ?? state.username ?? "U").slice(0, 1).toUpperCase());
-
-    elements.meOutput.innerHTML = `
-      <div class="profile-avatar" aria-hidden="true">${initial}</div>
-      <div class="profile-copy">
-        <p class="profile-label">Connecté en tant que</p>
-        <strong class="profile-name">${username}</strong>
-        <div class="role-list" aria-label="Rôles du compte">
-          ${roles.map((role) => `<span class="role-badge">${escapeHtml(role)}</span>`).join("")}
-        </div>
-      </div>
-    `;
+    renderAccount(elements.meOutput, me, state.username);
   } catch {
     elements.meOutput.innerHTML =
       '<p class="form-message is-error">Impossible de charger les informations du compte.</p>';
@@ -398,4 +387,4 @@ async function boot() {
   renderSession();
 }
 
-boot();
+boot().catch(createBootFailureHandler(state, renderSession));

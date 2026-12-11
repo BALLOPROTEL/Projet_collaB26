@@ -245,7 +245,12 @@ test("USER publie une photo qui reste visible dans le catalogue public", async (
   await page.getByRole("button", { name: "Publier l'annonce" }).click();
   const response = await publication;
   expect(response.status(), "Réponse de la publication : " + await response.text()).toBe(201);
-  expect((await response.json()).photoUrl).toMatch(/\/api\/listings\/\d+\/photo$/);
+  expect(response.headers()["cache-control"]).toBe("no-store");
+  const { photoUrl } = await response.json();
+  expect(photoUrl).toMatch(/\/api\/listings\/\d+\/photo$/);
+  const publicPhoto = await page.request.get(new URL(photoUrl, response.url()).href);
+  expect(publicPhoto.status()).toBe(200);
+  expect(publicPhoto.headers()["cache-control"]).toBe("public, max-age=3600");
   const card = page.locator("article.card").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
   await expect(card.locator("img")).toBeVisible({ timeout: 20_000 });
   await expect(card.locator("img")).toHaveAttribute("src", /\/api\/listings\/\d+\/photo$/);
@@ -281,4 +286,47 @@ test("ADMIN accède à une vue d'administration lisible", async ({ page }, testI
 
   await expect(page.locator("#private-area")).toBeVisible();
   await capturePanel(page, "#admin-panel", testInfo.outputPath("ux-admin.png"));
+});
+
+test("le profil affiche littéralement les balises reçues de l'API", async ({ page }) => {
+  const username = '<b data-security-fixture="profile">Exemple</b>';
+  await page.route("**/api/me", async route => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    await route.fulfill({ response, json: { username, roles: ["USER", "<b>inconnu</b>"] } });
+  });
+  await login(page, "user1", "User123!");
+  const profile = page.locator("#me-output");
+  await expect(profile.locator(".profile-name")).toHaveText(username);
+  await expect(profile.locator("[data-security-fixture]")).toHaveCount(0);
+  await expect(profile.locator(".role-badge")).toHaveText(["Membre"]);
+  await expect(profile.locator(".profile-avatar")).toHaveAttribute("aria-hidden", "true");
+});
+
+test("un échec inattendu du démarrage reste géré sans ouvrir la session", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const diagnostic = page.waitForEvent("console", {
+    predicate: message => message.type() === "error" && message.text().includes("Application initialization failed:")
+  });
+  await page.addInitScript(() => {
+    const original = globalThis.Element.prototype.setAttribute;
+    let injected = false;
+    globalThis.Element.prototype.setAttribute = function (name, value) {
+      if (!injected && this.id === "catalog" && name === "aria-busy" && value === "true") {
+        injected = true;
+        throw new Error("startup fixture");
+      }
+      return original.call(this, name, value);
+    };
+  });
+  await page.goto("/");
+  await diagnostic;
+  await expect(page.locator("#auth-status")).toHaveAttribute("data-ready", "false");
+  await expect(page.locator("#auth-status")).toContainText("La connexion est indisponible");
+  await expect(page.locator("#private-area")).toBeHidden();
+  await expect(page.locator("#admin-panel")).toBeHidden();
+  await expect(page.locator("#profile-menu-wrap")).toBeHidden();
+  expect(errors).toEqual([]);
 });

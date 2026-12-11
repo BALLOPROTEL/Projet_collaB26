@@ -63,6 +63,19 @@ json_value() {
   ' "$expression"
 }
 
+assert_private_response() {
+  local url="$1"
+  local token="$2"
+  local expected_status="$3"
+  local headers
+  headers="$(curl -sS -D - -o /dev/null -H "Authorization: Bearer $token" "$url")"
+  printf '%s\n' "$headers" | grep -Ei "^HTTP/[0-9.]+ $expected_status([[:space:]]|$)" >/dev/null \
+    || fail "statut privé inattendu sur $url"
+  printf '%s\n' "$headers" | grep -Ei '^cache-control: no-store[[:space:]]*$' >/dev/null \
+    || fail "Cache-Control no-store absent sur $url"
+  echo "PASS: $url HTTP $expected_status, Cache-Control no-store"
+}
+
 wait_for() {
   local name="$1"
   local url="$2"
@@ -105,17 +118,21 @@ echo "=== 3/10 - Authentification USER ==="
 USER_TOKEN="$(
   curl -fsS -X POST     "$KEYCLOAK_URL/realms/collector/protocol/openid-connect/token"     -H "Content-Type: application/x-www-form-urlencoded"     -d "client_id=collector-web"     -d "grant_type=password"     -d "username=user1"     -d "password=User123!"     | json_value 'value.access_token'
 )"
-test -n "$USER_TOKEN" || fail "token USER vide"
+[[ -n "$USER_TOKEN" ]] || fail "token USER vide"
 
 curl -fsS   -H "Authorization: Bearer $USER_TOKEN"   "$API_URL/api/me"   | json_assert 'Array.isArray(value.roles) && value.roles.includes("USER")'
 echo "PASS: USER authentifié"
+assert_private_response "$API_URL/api/me" "$USER_TOKEN" 200
+assert_private_response "$LISTING_URL/me" "$USER_TOKEN" 200
 
 echo "=== 4/10 - Contrôle d'accès USER -> ADMIN ==="
 USER_ADMIN_STATUS="$(
   curl -sS -o /tmp/collector-user-admin.json -w "%{http_code}"     -H "Authorization: Bearer $USER_TOKEN"     "$API_URL/api/admin/stats"
 )"
-test "$USER_ADMIN_STATUS" = "403"   || fail "USER devait recevoir 403 sur /api/admin/stats, reçu $USER_ADMIN_STATUS"
+[[ "$USER_ADMIN_STATUS" = "403" ]]   || fail "USER devait recevoir 403 sur /api/admin/stats, reçu $USER_ADMIN_STATUS"
 echo "PASS: USER refusé sur l'administration (403)"
+assert_private_response "$API_URL/api/admin/stats" "$USER_TOKEN" 403
+assert_private_response "$LISTING_URL/admin/stats" "$USER_TOKEN" 403
 
 echo "=== 5/10 - Création d'une annonce dans Listing Service ==="
 TITLE="Recette equipe $(date +%Y%m%d-%H%M%S)"
@@ -169,7 +186,7 @@ for i in {1..30}; do
   fi
   sleep 1
 done
-test "$CATALOG_OK" = "1" || fail "annonce non projetée dans Catalog Service"
+[[ "$CATALOG_OK" = "1" ]] || fail "annonce non projetée dans Catalog Service"
 echo "PASS: RabbitMQ -> Catalog Service validé"
 
 echo "=== 9/10 - Consommation par Notification Service ==="
@@ -189,7 +206,7 @@ for i in {1..30}; do
   fi
   sleep 1
 done
-test "$NOTIFICATION_OK" = "1" || fail "Notification Service n'a pas consommé l'événement"
+[[ "$NOTIFICATION_OK" = "1" ]] || fail "Notification Service n'a pas consommé l'événement"
 echo "PASS: RabbitMQ -> Notification Service validé"
 
 echo "=== 10/10 - Authentification ADMIN et frontend ==="
@@ -198,6 +215,8 @@ ADMIN_TOKEN="$(
 )"
 
 curl -fsS   -H "Authorization: Bearer $ADMIN_TOKEN"   "$API_URL/api/admin/stats"   | json_assert 'value.message === "Admin access granted"'
+assert_private_response "$API_URL/api/admin/stats" "$ADMIN_TOKEN" 200
+assert_private_response "$LISTING_URL/admin/stats" "$ADMIN_TOKEN" 200
 
 curl -fsS "$FRONTEND_URL" | grep -q "Collector.shop"   || fail "frontend non accessible"
 

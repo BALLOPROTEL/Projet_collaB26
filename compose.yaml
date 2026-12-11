@@ -131,6 +131,7 @@ services:
       PGPASSWORD: "${LISTING_DB_PASSWORD:?Configure LISTING_DB_PASSWORD in the environment or local .env}"
       RABBITMQ_URL: amqp://collector:collector_rabbit@rabbitmq:5672
       KEYCLOAK_ISSUER: "${KEYCLOAK_ISSUER:-http://localhost:8082/realms/collector}"
+      KEYCLOAK_AUDIENCE: collector-listing-api
       KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/collector/protocol/openid-connect/certs
     ports:
       - "${BIND_HOST:-127.0.0.1}:3002:3002"

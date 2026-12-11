@@ -59,7 +59,7 @@ Installer :
 
 - Git ;
 - Docker Engine + Docker Compose, ou Docker Desktop ;
-- Node.js 20 ou supérieur ;
+- Node.js compatible avec l'outillage de couverture : 20.19+ sur la branche 20, 22.12+ sur la branche 22, ou 23+ (préférer une version LTS maintenue) ;
 - npm ;
 - curl ;
 - Bash.
@@ -689,3 +689,18 @@ p99 latency  : 1806.27 ms
 ```
 
 Cette mesure constitue une **baseline de démonstration**, pas une garantie de performance en production. La recette conserve un seuil p95 configurable afin de pouvoir comparer les futurs changements.
+
+
+### Contrat d'audience JWT du Listing Service (#47)
+
+Le client `collector-web` ajoute l'audience `collector-listing-api` à ses access tokens (pas aux ID tokens). Listing Service exige cette audience, l'issuer du realm, la signature RS256 et une expiration présente et valide. Les rôles USER et ADMIN restent contrôlés séparément. Le démonstrateur comparatif Keycloak/Auth0 n'est pas modifié.
+
+Après intégration de #47, sur une stack locale de démonstration existante, reconstruire et recréer les services concernés :
+
+```bash
+docker compose up -d --build --force-recreate keycloak listing-service
+```
+
+Se reconnecter pour obtenir de nouveaux jetons ; les anciens jetons sans audience dédiée doivent être refusés. Le realm standard est importé au démarrage depuis l'image Keycloak et ne dispose pas d'un volume nommé dans ce Compose. Si une installation personnalisée conserve déjà le realm, l'import de démarrage ne remplace pas automatiquement un realm existant : l'administrateur doit appliquer le mapper d'audience du JSON versionné, sans suppression de données. Ne jamais utiliser `docker compose down -v` pour cette mise à jour. Pour Kind, utiliser la procédure de recette dédiée et les images reconstruites ; ne supprimer aucun cluster partagé.
+
+Vérifier ensuite la recette distribuée et le smoke API dans l'environnement autorisé. Les tests unitaires avec clés RSA locales couvrent les jetons sans audience, d'audience incorrecte, expirés, sans expiration, de signature ou issuer invalides, ainsi que les décisions USER/ADMIN. Ces fixtures ne sont pas des jetons réels Keycloak. La recette intégrée utilise de vrais jetons du realm et prouve la compatibilité nominale. Ne jamais publier les jetons bruts.
