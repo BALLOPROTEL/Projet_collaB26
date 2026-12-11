@@ -612,12 +612,14 @@ Les Dockerfiles disposent de retries et timeouts npm renforcés.
 
 ### RabbitMQ ne démarre pas / erreur .erlang.cookie
 
-Repartir proprement :
+Ne pas supprimer les volumes. Identifier le problème dans les logs, puis redémarrer uniquement RabbitMQ si nécessaire :
 
 ```bash
-docker compose down --remove-orphans -v
-docker compose up -d --build
+docker compose logs --tail=100 rabbitmq
+docker compose up -d rabbitmq
 ```
+
+Si le problème persiste, conserver les données et demander une intervention ciblée. Une réinitialisation de volumes n'est pas une procédure de recette.
 
 Puis :
 
@@ -650,13 +652,7 @@ Arrêt normal :
 docker compose down --remove-orphans
 ```
 
-Remise à zéro complète :
-
-```bash
-docker compose down --remove-orphans -v
-```
-
-La seconde commande supprime aussi les bases et les données RabbitMQ locales du prototype.
+Une remise à zéro destructive n'est pas autorisée dans la recette collective. Préserver les volumes PostgreSQL et RabbitMQ, les données existantes et les identifiants locaux. Utiliser uniquement l'arrêt normal ci-dessus.
 
 ---
 
@@ -704,3 +700,69 @@ docker compose up -d --build --force-recreate keycloak listing-service
 Se reconnecter pour obtenir de nouveaux jetons ; les anciens jetons sans audience dédiée doivent être refusés. Le realm standard est importé au démarrage depuis l'image Keycloak et ne dispose pas d'un volume nommé dans ce Compose. Si une installation personnalisée conserve déjà le realm, l'import de démarrage ne remplace pas automatiquement un realm existant : l'administrateur doit appliquer le mapper d'audience du JSON versionné, sans suppression de données. Ne jamais utiliser `docker compose down -v` pour cette mise à jour. Pour Kind, utiliser la procédure de recette dédiée et les images reconstruites ; ne supprimer aucun cluster partagé.
 
 Vérifier ensuite la recette distribuée et le smoke API dans l'environnement autorisé. Les tests unitaires avec clés RSA locales couvrent les jetons sans audience, d'audience incorrecte, expirés, sans expiration, de signature ou issuer invalides, ainsi que les décisions USER/ADMIN. Ces fixtures ne sont pas des jetons réels Keycloak. La recette intégrée utilise de vrais jetons du realm et prouve la compatibilité nominale. Ne jamais publier les jetons bruts.
+
+
+---
+
+## 18. Recette collective FINAL-06
+
+**Responsable métier : Roger (#23).** Base de référence : `f7dec83285bc1608e56a729ac9eb17d26ad868b7`, [CI 48866804887](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48866804887) SUCCESS. L'ancienne issue UX #30 GitLab correspond à [#18 GitHub](https://github.com/BALLOPROTEL/Projet_collaB26/issues/18), fermée ; la PR GitHub #30 est un sujet Jenkins distinct.
+
+### 18.1 Préparation des annonces fictives
+
+Les trois annonces initiales sont créées automatiquement par Catalog Service **seulement si la table est vide** : Figurine collector vintage (49 €), Poster dédicacé (75 €), Baskets édition limitée (129 €). Ne pas vider une table pour les retrouver. Une base déjà utilisée peut contenir d'autres annonces.
+
+Préparer les données suivantes à publier depuis le formulaire USER dans la stack locale isolée, **une fois seulement par session** et avec un suffixe de session unique (par exemple F06-01). Les valeurs sont fictives ; pas de véritable objet vendu, pas de donnée personnelle ni paiement. Ne pas publier sur un environnement partagé ou exposé sans accord. Une photo facultative doit être un fichier de test détenu par l'équipe ou un visuel synthétique sans marque ni visage.
+
+| Référence | Titre à compléter du suffixe de session | Description à saisir | Prix | Photo |
+|---|---|---|---:|---|
+| D01 | Carte de collection rétro | Carte fictive, état de démonstration, non vendue réellement. | 12,50 € | Non |
+| D02 | Figurine de science-fiction | Figurine fictive, dimensions indicatives 15 cm, scénario photo. | 42,50 € | Oui, visuel test |
+| D03 | Vinyle édition imaginaire | Pochette et disque fictifs, donnée de recette. | 29,90 € | Non |
+| D04 | Appareil photo vintage | Objet fictif, scénario catalogue et format de prix. | 89,00 € | Oui, visuel test |
+
+Ces quatre annonces sont **préparées sur papier, non créées en base à ce stade**. D01 et D02 suffisent pour la recette principale ; D03/D04 sont facultatives. Si un titre de session est déjà visible, le réutiliser comme preuve ou choisir un suffixe inédit ; ne pas créer de doublons inutiles. Ne jamais injecter directement dans la base Catalog : passer par le flux normal Listing → RabbitMQ → Catalog / Notification. Ne pas supprimer de données après la recette ; conserver les annonces identifiées comme fictives.
+
+### 18.2 Matrice de recette
+
+Les résultats CI ci-dessous concernent la base de référence, pas une validation humaine. Les scénarios R06-01 à R06-10 sont à rejouer collectivement sur le même SHA, ou le SHA documentaire fusionné dont le code applicatif est identique. Pour chaque ligne, indiquer PASS / FAIL / NON TESTÉ, identifiant de preuve et commentaire ; aucun PASS par défaut.
+
+| ID | Rôle | Action / attendu | Preuve automatique existante | Recette humaine |
+|---|---|---|---|---|
+| R06-01 | Visiteur | Ouvrir le catalogue sans connexion, cartes et prix visibles ; zone privée absente. | E2E catalogue public, API 200 | À faire |
+| R06-02 | Visiteur | Clavier : skip-link, focus visible ; vérifier mobile/desktop sans débordement. | E2E fondation visuelle ; contrôle ciblé, pas WCAG complet | À faire |
+| R06-03 | Visiteur | Vérifier cartes avec/sans photo et états vide/erreur/actualisation. | 2 E2E avec réponses simulées ; distinguer des preuves réelles | À faire si environnement de test autorisé, sinon NON TESTÉ |
+| R06-04 | USER | Connexion Keycloak, menu profil, espace membre ; admin masqué. | E2E USER réel, /api/me 200, admin 403 | À faire |
+| R06-05 | USER | Publier D01 sans photo ; feedback et annonce visible dans le catalogue. | E2E création réelle, 201 et projection | À faire |
+| R06-06 | USER | Publier D02 avec photo ; ouvrir le catalogue dans une session anonyme et vérifier la photo. | E2E photo réelle, URL publique 200 | À faire |
+| R06-07 | Équipe technique | Exécuter scripts/test-microservices.sh ; Listing, RabbitMQ, Catalog et Notification confirmés. | Recette distribuée PASS, Redis testé séparément | À faire |
+| R06-08 | ADMIN | Se connecter, ouvrir Administration, statistiques réelles visibles ; accès 200. | E2E ADMIN réel, /admin/stats 200 | À faire |
+| R06-09 | USER / ADMIN | Se déconnecter ; vérifier disparition des panneaux privés et refus API sans token ; aucun jeton dans les captures. | Smoke 401 sans/invalide, contrôles 403/200 ; déconnexion manuelle à confirmer | À faire |
+| R06-10 | Roger / équipe | Vérifier compréhension de l'UX, limites du prototype, absence de fausse transaction. | Lecture backlog, UX #18 fermée ; appréciation humaine non automatisée | À faire |
+
+Les 9 E2E incluent également deux tests de robustesse (rendu littéral des balises et échec inattendu du démarrage). Ne pas les présenter comme des parcours utilisateurs supplémentaires. Les cas simulés de R06-03 ne doivent pas conduire à provoquer une panne sur une stack utilisée par d'autres.
+
+### 18.3 Scénario de soutenance proposé (segment fonctionnel 4 minutes, à arbitrer en FINAL-08)
+
+| Durée indicative | Présentation |
+|---|---|
+| 40 s | Roger : besoin C2C, catalogue public, 3 objets initiaux ou données locales existantes. |
+| 80 s | USER : connexion, publier D01 ou D02, vérifier l'apparition de l'annonce. |
+| 50 s | Lead Dev / architecte : montrer le résultat du flux Listing → RabbitMQ → Catalog / Notification. |
+| 40 s | ADMIN : vue d'administration et preuve du refus USER, sans prétendre modérer les annonces. |
+| 30 s | Roger : valeur démontrée et limites V1 (paiement/commission, contrôle avant publication, chat, fraude). |
+
+Prévoir des captures expurgées en secours si le direct échoue. Ne pas présenter une capture simulée comme une exécution réelle.
+
+### 18.4 Validation et critères #23
+
+- [x] Cadrage des 24 stories V1 et 7 évolutions conservé, état prototype documenté dans le [backlog](../01-product-owner/backlog-fonctionnel.md).
+- [x] Scénario, annonces fictives et matrice de recette préparés.
+- [x] Preuves automatisées historiques de la base certifiée référencées (9 E2E, recette distribuée, CI complète).
+- [ ] Exécution collective R06-01 à R06-10 avec SHA, date, participants, résultats et captures expurgées ; défauts bloquants traités, cas non testés explicités.
+- [ ] Validation de Roger : backlog et UX acceptés ou réserves documentées ; pas d'approbation en son nom.
+- [ ] Validation du scénario et du contenu PO pour FINAL-08 ; répétition chronométrée reportée à FINAL-09.
+
+Ne clôturer #23 qu'après satisfaction des critères applicables ou décision explicite et tracée du responsable habilité sur les réserves. Les suivis sécurité #22, Jenkins consolidé #20 et autres réserves FINAL-04/05 restent ouverts indépendamment.
+
+Compte rendu : date / SHA complet / environnement / participant et rôle / ID scénario / résultat / preuve / écart / décision du PO. Conserver les captures dans l'espace de preuves de l'équipe, pas les secrets ni les jetons dans Git.
