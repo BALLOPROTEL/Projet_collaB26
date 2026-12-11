@@ -23,6 +23,8 @@ Arrêter la stack Collector.shop lancée manuellement avant la démonstration Je
 docker compose -f compose.yaml -f compose.monitoring.yaml down
 ```
 
+Les nouvelles recettes Jenkins génèrent un fichier `.env` privé dans le workspace uniquement si les volumes PostgreSQL du projet Jenkins n'existent pas encore. Pour un workspace existant ou restauré, renseigner les mots de passe correspondant aux bases déjà initialisées (variables `CATALOG_DB_PASSWORD` et `LISTING_DB_PASSWORD`), sans les écrire dans Git ni les logs. En cas de volumes existants sans configuration, le pipeline s'arrête explicitement ; voir le [guide PostgreSQL](../security/remediation-postgres-credentials.md). Ne pas effacer les volumes Jenkins ou PostgreSQL pour contourner ce contrôle.
+
 ## 2. Démarrer Jenkins (SonarCloud)
 
 Le choix pour FINAL-04B est SonarQube Cloud (SonarCloud), instance européenne. Le serveur SonarQube local livré par l'équipe est conservé dans le dépôt comme alternative historique, mais n'est plus nécessaire à ce pipeline. Ne supprimer aucun volume ni projet existant.
