@@ -1,0 +1,48 @@
+name: EXPERIMENT — Legacy API npm lock generation (#61)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/legacy-npm-lock-probe.yml'
+permissions:
+  contents: read
+jobs:
+  legacy-lock:
+    if: github.head_ref == 'experiment/legacy-npm-lock-61' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Generate independent npm lock, install and test
+        working-directory: apps/api
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          npm --version
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --workspaces=false
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund --workspaces=false
+          npm test
+          npm run build
+          mkdir -p "$RUNNER_TEMP/legacy-npm-evidence"
+          cp package.json package-lock.json "$RUNNER_TEMP/legacy-npm-evidence/"
+          status=0
+          npm audit --omit=dev --json --workspaces=false > "$RUNNER_TEMP/legacy-npm-evidence/audit.json" || status=$?
+          printf '%s\n' "$status" > "$RUNNER_TEMP/legacy-npm-evidence/audit.exit"
+          git hash-object package-lock.json
+          # Public dependency metadata only; no environment or secrets.
+          node --input-type=commonjs -e 'const fs=require("node:fs");const s=fs.readFileSync("package-lock.json").toString("base64");for(let i=0;i<s.length;i+=2000)console.log("LOCK_CHUNK_"+String(i/2000).padStart(4,"0")+"="+s.slice(i,i+2000));console.log("LOCK_CHUNKS="+Math.ceil(s.length/2000));'
+          npm audit --omit=dev --audit-level=high --workspaces=false
+      - name: Archive generated lock and audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-npm-lock-61
+          path: ${{ runner.temp }}/legacy-npm-evidence/
+          retention-days: 7
+          if-no-files-found: error
