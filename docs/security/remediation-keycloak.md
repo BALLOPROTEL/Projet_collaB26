@@ -79,3 +79,9 @@ La baseline main du 10/12 a un pipeline SUCCESS avec Trivy, tests distribués, A
 - [Guava v33.7.2](https://github.com/google/guava/releases/tag/v33.7.2)
 - [GitHub Advisory GHSA-xxph-c9ww-hj94](https://github.com/advisories/GHSA-xxph-c9ww-hj94)
 - [Keycloak 26.8.2](https://www.keycloak.org/2026/11/keycloak-2682-released)
+
+## 7. Preuves de la CI synchronisée du 11/12/2026
+
+SHA `a8742417405b069bee44b586d173f7797004aed1`, [run 48804158129](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48804158129), [artefact 16534331177](https://github.com/BALLOPROTEL/Projet_collaB26/actions/runs/48804158129/artifacts/16534331177) ZIP relu : 2 HIGH brutes Keycloak (les deux CVE historiques), 0 CRITICAL ; 0 HIGH/CRITICAL après exceptions, et 0 sur chacune des huit autres images sans exceptions. SQLite corrigé confirmé ; Guava 33.6.0-jre et ca-certificates corrigé présents. USER 403, ADMIN 200, absence/invalidité JWT 401 et no-store, 9 tests E2E réussis. ZAP 0 FAIL, 1 WARN sur trois URL publiques (racine, robots.txt, sitemap.xml). Aucun risque accepté par cette vérification.
+
+La nouvelle recette collecte dans `keycloak-truststore.txt` des preuves du conteneur CI démarré : recherche de surcharges explicites du processus Java sans afficher ses arguments/environnement, identité du cacerts RHEL/JRE, comparaison des ancres du TrustManager JSSE par défaut et des éventuels magasins générés par Keycloak. Elle échoue si une surcharge ou une divergence est observée. Le code officiel [TruststoreBuilder](https://github.com/keycloak/keycloak/blob/26.8.2/services/src/main/java/org/keycloak/truststore/TruststoreBuilder.java) montre que Keycloak peut créer un magasin fusionné au démarrage ; ce contrôle n'inspecte pas directement les propriétés JVM modifiées en mémoire ni la liste des certificats spécifiques à la CVE. Un résultat positif serait une preuve complémentaire pour la revue, pas une clôture automatique du risque. Résultat de la nouvelle CI à vérifier.

@@ -349,6 +349,11 @@ jobs:
       - name: Start microservices
         run: docker compose up -d --wait --wait-timeout 180
 
+      - name: Verify Keycloak system truststore evidence
+        run: |
+          set -o pipefail
+          bash tests/keycloak/test-truststore.sh | tee security-reports/keycloak-truststore.txt
+
       - name: Verify runtime dependency scope
         run: bash scripts/test-runtime-dependencies.sh
 
