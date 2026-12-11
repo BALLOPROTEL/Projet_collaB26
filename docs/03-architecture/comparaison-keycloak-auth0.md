@@ -94,7 +94,7 @@ La démonstration doit utiliser le **même besoin fonctionnel** dans les deux so
 
 ### Cas testé
 Protéger deux ressources :
-- `/account` : accessible à un utilisateur authentifié ;
+- `/account` : accessible à un utilisateur authentifié doté du droit compte ;
 - `/admin` : accessible uniquement à un administrateur.
 
 ### Démonstration Keycloak
@@ -158,3 +158,17 @@ Pour la suite du prototype Collector.shop :
 **Solution proposée : Keycloak**, sous réserve de validation collective lors de la revue d'architecture.
 
 Motif principal : la solution est bien adaptée à une démonstration locale, donne de la visibilité sur la gestion des rôles et permet à l'équipe de maîtriser le fonctionnement de l'identité pendant la soutenance.
+
+## FINAL-04C — scénario opérationnel
+
+Voir [le guide de préparation et de recette](demo-identite-comparee.md). La démonstration utilisera une API commune isolée, un client PKCE et deux vrais fournisseurs. Keycloak reste le choix du prototype. Le scénario a donné les six statuts attendus ; voir [les preuves et limites](preuves-identite-2026-12-10.md). #3 reste ouverte pour la consolidation.
+
+
+### Décision finale du Lead Dev — 10/12/2026
+
+Après relecture des consignes CESI, p. 2/4 ([source](https://drive.google.com/file/d/13rOPF9HDmj9V7rje1Bh1Ll1_0Rf3Qti7/view)), le Lead Dev confirme la démonstration comparative réelle Keycloak/Auth0. Cette décision supersède l'abandon temporaire d'Auth0. Auth0 ne sera jamais intégré au prototype Collector.shop : uniquement un démonstrateur indépendant, comptes fictifs, aucun secret versionné, aucun abonnement payant sans accord. Keycloak demeure l'unique IdP applicatif. Les résultats ultérieurs figurent dans le bilan de recette.
+
+
+## Résultats observés et décision
+
+[Recette du 10/12/2026](preuves-identite-2026-12-10.md) : 6/6 Keycloak déclaré par le Lead Dev, 6/6 Auth0 selon le terminal transmis. Les deux fournisseurs appliquent la même politique HTTP ; les droits Auth0 sont transmis par permissions, le compte USER présente une attribution directe à vérifier au regard du scénario d'héritage RBAC. Aucun benchmark de durée/coût. Keycloak demeure l'IdP unique du prototype ; Auth0 sert à la comparaison uniquement. Tenant externe en période d'essai, pas de promesse de gratuité à long terme.

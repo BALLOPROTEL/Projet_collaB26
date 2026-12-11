@@ -5,10 +5,6 @@ metadata:
   namespace: collector
 type: Opaque
 stringData:
-  catalog-db-password: catalog_dev
-  listing-db-password: listing_dev
-  catalog-database-url: postgresql://collector_catalog:catalog_dev@catalog-db:5432/collector_catalog
-  listing-database-url: postgresql://collector_listing:listing_dev@listing-db:5432/collector_listing
   rabbitmq-user: collector
   rabbitmq-password: collector_rabbit
   rabbitmq-url: amqp://collector:collector_rabbit@rabbitmq:5672
@@ -59,7 +55,7 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: collector-demo-secrets
+                  name: collector-postgres-secrets
                   key: catalog-db-password
           ports:
             - containerPort: 5432
@@ -139,7 +135,7 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: collector-demo-secrets
+                  name: collector-postgres-secrets
                   key: listing-db-password
           ports:
             - containerPort: 5432

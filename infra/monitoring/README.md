@@ -184,3 +184,15 @@ La configuration locale Grafana conserve son identifiant de démonstration ; dé
 L'alerte est une alerte Grafana, pas une notification externe. Les sondes vérifient le code HTTP 200 : elles ne suffisent pas à détecter toutes les dégradations de Redis ou RabbitMQ. Les métriques CPU/RAM proviennent de cAdvisor ; la latence des sondes n'est pas une mesure de latence métier. Les images `latest` et les privilèges cAdvisor sont des limites du prototype local. Le monitoring n'est pas déployé dans Kind.
 
 La validation finale doit être renseignée dans l'issue #21 après exécution réelle sur le SHA concerné ; la présence du workflow ne constitue pas un résultat PASS.
+
+
+## Revue sécurité de la recette SonarCloud — 10/12/2026
+
+La recette de panne est exclusivement exécutée sur un runner GitHub Actions isolé. Les chaînes d'URL des cibles Docker sont aussi les labels `instance` attendus de Prometheus : elles ne constituent pas des requêtes HTTP du script vers ces hôtes. Les requêtes réelles du script sont limitées aux trois origines loopback (`127.0.0.1`, ports 9090, 3004, 3000), sans identifiants dans l'URL ni redirections. Le credential Grafana est éphémère. Le contrôle d'accès local est maintenu et le binaire Docker appelé par chemin absolu avec un PATH fixe. Les tris des cibles emploient le même comparateur explicite.
+
+Le transport HTTP interne au réseau Compose de démonstration demeure intentionnel : les services n'exposent pas de TLS dans cette stack pédagogique. Le passage à TLS et à une PKI est une exigence de déploiement partagé/production, pas une substitution de chaînes pour rendre SonarCloud vert. Les alertes HTTP restantes doivent être examinées individuellement avec le responsable sécurité ; aucune suppression de règle ni exclusion de scan n'est introduite par cette PR. La validation des neuf étapes du monitoring reste obligatoire après ces changements.
+
+
+### Tests de la recette et couverture LCOV
+
+`npm run test:ci` exécute également `scripts/test-monitoring.test.mjs`. La recette est importable sans effet de bord et reçoit ses dépendances I/O pour les tests déterministes (réponses HTTP simulées, horloge, commandes Docker et preuves). Les scénarios contrôlent le parcours complet, les erreurs, les gardes d'isolement, les sondes invalides, la règle et le redémarrage de secours. La couverture est produite par c8 dans le même LCOV que les tests applicatifs. Ces tests ne remplacent pas le workflow monitoring sur Docker réel. Aucun fichier de production n'est exclu de la couverture pour satisfaire le gate.

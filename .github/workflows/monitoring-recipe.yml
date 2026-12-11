@@ -9,6 +9,7 @@ on:
       - 'compose.monitoring.yaml'
       - 'infra/monitoring/**'
       - 'scripts/test-monitoring.mjs'
+      - 'scripts/test-monitoring.test.mjs'
       - 'apps/web/Dockerfile'
       - 'services/**'
       - 'infra/keycloak/**'
@@ -39,6 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p monitoring-evidence
+          bash scripts/prepare-postgres-env.sh --compose .env
           jq empty infra/monitoring/grafana/dashboards/collector-monitoring.json
           node --check scripts/test-monitoring.mjs
           docker compose -f compose.yaml -f compose.monitoring.yaml config -q

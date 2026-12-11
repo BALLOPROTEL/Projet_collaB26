@@ -7,11 +7,16 @@ RUN npm config set fetch-retries 6 \
  && npm config set fetch-retry-maxtimeout 120000 \
  && npm config set fetch-timeout 300000
 
-COPY services/notification-service/package.json ./package.json
+COPY package.json package-lock.json ./
+COPY apps/web/package.json ./apps/web/package.json
+COPY services/api-gateway/package.json ./services/api-gateway/package.json
+COPY services/catalog-service/package.json ./services/catalog-service/package.json
+COPY services/listing-service/package.json ./services/listing-service/package.json
+COPY services/notification-service/package.json ./services/notification-service/package.json
 
-RUN npm install --omit=dev --no-audit --no-fund
+RUN npm ci --workspace @collector/notification-service --include-workspace-root=false --omit=dev --ignore-scripts --no-audit --no-fund
 
-COPY services/notification-service/src ./src
+COPY services/notification-service/src ./services/notification-service/src
 
 FROM alpine:3.24 AS runtime
 
@@ -23,7 +28,9 @@ RUN apk upgrade --no-cache \
 WORKDIR /app
 
 COPY --from=builder /usr/local/bin/node /usr/local/bin/node
-COPY --from=builder --chown=1000:1000 /app /app
+COPY --from=builder --chown=1000:1000 /app/package.json /app/package.json
+COPY --from=builder --chown=1000:1000 /app/node_modules /app/node_modules
+COPY --from=builder --chown=1000:1000 /app/services/notification-service /app/services/notification-service
 
 ENV NODE_ENV=production
 ENV PORT=3003
@@ -32,4 +39,4 @@ EXPOSE 3003
 
 USER node
 
-CMD ["dumb-init", "node", "src/server.js"]
+CMD ["dumb-init", "node", "services/notification-service/src/server.js"]

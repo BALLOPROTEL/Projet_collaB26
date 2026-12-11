@@ -8,6 +8,8 @@ pipeline {
   }
 
   parameters {
+    string(name: 'SONAR_CLOUD_ORGANIZATION', defaultValue: 'balloprotel', description: 'Clé de l’organisation SonarCloud existante')
+    string(name: 'SONAR_CLOUD_PROJECT_KEY', defaultValue: 'BALLOPROTEL_Projet_collaB26', description: 'Clé exacte du projet SonarCloud existant')
     booleanParam(
       name: 'DEMO_FAILURE',
       defaultValue: false,
@@ -16,6 +18,7 @@ pipeline {
   }
 
   environment {
+    DOCKER_BUILDKIT = '1'
     COMPOSE_PROJECT_NAME = 'collector-jenkins-app'
     JENKINS_CONTAINER = 'collector-jenkins'
     API_URL = 'http://api-gateway:3000'
@@ -23,7 +26,7 @@ pipeline {
     LISTING_URL = 'http://listing-service:3002'
     NOTIFICATION_URL = 'http://notification-service:3003'
     KEYCLOAK_URL = 'http://keycloak:8080'
-    FRONTEND_URL = 'http://web'
+    FRONTEND_URL = 'http://web:8080'
   }
 
   stages {
@@ -43,6 +46,24 @@ pipeline {
           test -f compose.yaml
           test -f scripts/test-microservices.sh
           test -f docs/05-prototype/TESTS-EQUIPE.md
+          docker version
+          docker compose version
+          docker buildx version
+          docker buildx inspect --bootstrap
+          # Never replace credentials for already-initialized database volumes.
+          if ! docker compose config -q >/dev/null 2>&1; then
+            if [ -e .env ] || [ -L .env ]; then
+              echo "Configuration .env incomplète : consulter le guide PostgreSQL." >&2
+              exit 1
+            fi
+            volumes=$(docker volume ls --format '{{.Name}}')
+            if printf '%s\n' "$volumes" | grep -Fxq "${COMPOSE_PROJECT_NAME}_collector_catalog_pgdata" ||
+               printf '%s\n' "$volumes" | grep -Fxq "${COMPOSE_PROJECT_NAME}_collector_listing_pgdata"; then
+              echo "Volumes PostgreSQL existants : renseigner les identifiants existants dans le workspace Jenkins, sans réinitialiser les bases." >&2
+              exit 1
+            fi
+            bash scripts/prepare-postgres-env.sh --compose .env
+          fi
           docker compose config -q
           echo "Repository structure OK"
         '''
@@ -51,7 +72,7 @@ pipeline {
 
     stage('Install dependencies') {
       steps {
-        sh 'npm ci'
+        sh 'npm ci --ignore-scripts'
       }
     }
 
@@ -68,22 +89,26 @@ pipeline {
       }
     }
 
-    stage('SonarQube Analysis') {
+    stage('SonarCloud Analysis & Quality Gate') {
       steps {
         script {
-          def scannerHome = tool 'SonarScanner'
-
-          withSonarQubeEnv('SonarQube') {
-            sh "${scannerHome}/bin/sonar-scanner"
+          if (!params.SONAR_CLOUD_ORGANIZATION?.trim() || !params.SONAR_CLOUD_PROJECT_KEY?.trim()) {
+            error('Renseigner les clés de l’organisation et du projet SonarCloud existants.')
           }
-        }
-      }
-    }
-
-    stage('Quality Gate') {
-      steps {
-        timeout(time: 10, unit: 'MINUTES') {
-          waitForQualityGate abortPipeline: true
+          def scannerHome = tool 'SonarScanner'
+          withCredentials([string(credentialsId: 'sonarcloud-token', variable: 'SONAR_TOKEN')]) {
+            withEnv(["SONAR_SCANNER_HOME=${scannerHome}", 'SONAR_HOST_URL=https://sonarcloud.io']) {
+              timeout(time: 15, unit: 'MINUTES') {
+                sh '''
+                  set +x
+                  "$SONAR_SCANNER_HOME/bin/sonar-scanner" \
+                    -Dsonar.organization="$SONAR_CLOUD_ORGANIZATION" \
+                    -Dsonar.projectKey="$SONAR_CLOUD_PROJECT_KEY" \
+                    -Dproject.settings=sonar-cloud.properties
+                '''
+              }
+            }
+          }
         }
       }
     }
