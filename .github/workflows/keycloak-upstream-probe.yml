@@ -1,0 +1,68 @@
+name: Keycloak upstream image probe
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/keycloak-upstream-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Keycloak upstream candidate scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ['26.8.2', '26.8.2-5', '26.8.2-6']
+    steps:
+      - name: Fetch candidate and record immutable image identity
+        env:
+          CANDIDATE_TAG: ${{ matrix.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p probe
+          image="quay.io/keycloak/keycloak:${CANDIDATE_TAG}"
+          docker buildx imagetools inspect "$image" | tee probe/manifest.txt
+          docker pull "$image"
+          docker image inspect --format '{{json .RepoDigests}}' "$image" | tee probe/digests.json
+      - name: Raw Trivy image report (no exceptions)
+        env:
+          CANDIDATE_TAG: ${{ matrix.tag }}
+        run: |
+          set -euo pipefail
+          image="quay.io/keycloak/keycloak:${CANDIDATE_TAG}"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/probe:/reports" ghcr.io/aquasecurity/trivy:0.77.0 image --image-src docker --ignorefile /dev/null --scanners vuln --severity HIGH,CRITICAL --exit-code 0 --format json --output /reports/raw.json "$image"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/probe:/reports" ghcr.io/aquasecurity/trivy:0.77.0 image --image-src docker --format cyclonedx --output /reports/sbom.json "$image"
+      - name: Check candidate for new blocking vulnerabilities
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          scan = json.loads(Path("probe/raw.json").read_text())
+          results = scan.get("Results")
+          if not results:
+              raise SystemExit("Missing scan results")
+          ids = {v["VulnerabilityID"] for r in results for v in (r.get("Vulnerabilities") or [])}
+          print("HIGH/CRITICAL IDs:", sorted(ids))
+          sbom = json.loads(Path("probe/sbom.json").read_text())
+          for package in ("glibc", "glibc-common", "glibc-langpack-en", "guava", "ca-certificates", "sqlite-libs"):
+              versions = sorted({str(c.get("version")) for c in sbom.get("components", []) if c.get("name") == package or str(c.get("name", "")).endswith(":" + package)})
+              print(package, versions)
+          existing = {"CVE-2026-91403", "CVE-2026-102554"}
+          if ids - existing or any(v.get("Severity") == "CRITICAL" for r in results for v in (r.get("Vulnerabilities") or [])):
+              raise SystemExit("Candidate has new blocking findings")
+          print("Candidate passes preliminary scan; full application CI and risk review still required.")
+          PY
+      - name: Archive candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keycloak-upstream-${{ matrix.tag }}
+          path: probe/
+          if-no-files-found: warn
+          retention-days: 7
