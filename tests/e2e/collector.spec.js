@@ -290,9 +290,9 @@ test("un échec inattendu du démarrage reste géré sans ouvrir la session", as
     predicate: message => message.type() === "error" && message.text().includes("Application initialization failed:")
   });
   await page.addInitScript(() => {
-    const original = Element.prototype.setAttribute;
+    const original = globalThis.Element.prototype.setAttribute;
     let injected = false;
-    Element.prototype.setAttribute = function (name, value) {
+    globalThis.Element.prototype.setAttribute = function (name, value) {
       if (!injected && this.id === "catalog" && name === "aria-busy" && value === "true") {
         injected = true;
         throw new Error("startup fixture");
