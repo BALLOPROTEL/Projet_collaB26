@@ -1,6 +1,6 @@
 # Keep the upstream Keycloak runtime and patch only the affected UBI RPMs.
-FROM quay.io/keycloak/keycloak:26.8.2-4 AS upstream
-FROM registry.access.redhat.com/ubi9:latest AS rpm-patch
+FROM quay.io/keycloak/keycloak:26.8.2-4@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43 AS upstream
+FROM registry.access.redhat.com/ubi9:latest@sha256:b53a088876cc7b894a4facb45f9e9833bd13f33c017208932ad24d263314c7b9 AS rpm-patch
 USER 0
 COPY --from=upstream / /mnt/rootfs/
 RUN set -eu; \
@@ -13,7 +13,8 @@ RUN set -eu; \
       --setopt=gpgcheck=1 --setopt=install_weak_deps=False --nodocs --best \
       upgrade glibc glibc-common glibc-langpack-en; \
     for package in glibc glibc-common glibc-langpack-en; do \
-      rpm --root /mnt/rootfs -q --whatprovides "$package >= 2.34-290.el9_9.2"; \
+      evr=$(rpm --root /mnt/rootfs -q --qf '%{EPOCHNUM}:%{VERSION}-%{RELEASE}\n' "$package"); \
+      python3 -c 'import rpm,sys; p,evr=sys.argv[1:]; epoch,vr=evr.split(":",1); version,release=vr.split("-",1); actual=(epoch,version,release); minimum=("0","2.34","290.el9_9.2"); print(p,evr,flush=True); sys.exit(0 if "\n" not in evr and rpm.labelCompare(actual,minimum)>=0 else 1)' "$package" "$evr"; \
     done; \
     dnf --installroot=/mnt/rootfs --releasever=9 clean all; \
     for binary in /usr/bin/dnf /usr/bin/microdnf /usr/bin/yum; do \
