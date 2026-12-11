@@ -31,11 +31,13 @@ async function proxy(req, res, target, { photo = false } = {}) {
     });
     if (photo && response.ok) {
       if (response.headers.get("content-type") !== "image/webp") {
+        await response.body?.cancel();
         return res.status(502).json({ error: "Unexpected photo format" });
       }
+      const bytes = Buffer.from(await response.arrayBuffer());
       res.setHeader("Content-Type", "image/webp");
       res.setHeader("Cache-Control", "public, max-age=3600");
-      return res.status(response.status).send(Buffer.from(await response.arrayBuffer()));
+      return res.status(response.status).send(bytes);
     }
     // The photo endpoint returns a plain-text 404 when no image exists.
     if (photo && response.status === 404) {

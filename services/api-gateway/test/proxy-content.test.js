@@ -12,6 +12,11 @@ const previous = {};
 before(async () => {
   upstream = createServer((req, res) => {
     res.writeHead(reply.status, reply.headers);
+    if (reply.truncate) {
+      res.write("partial");
+      res.destroy();
+      return;
+    }
     res.end(req.method === "HEAD" ? undefined : reply.body);
   });
   upstream.listen(0, "127.0.0.1");
@@ -126,4 +131,12 @@ test("proxy preserves missing photo status with a fixed JSON response", async ()
   const response = await fetch(origin + "/api/listings/1/photo");
   assertJson(response, 404);
   assert.deepEqual(await response.json(), { error: "Photo not found" });
+});
+
+test("failed upstream photo transfer never receives public cache headers", async () => {
+  reply = { status: 200, headers: { "Content-Type": "image/webp", "Content-Length": "50" }, truncate: true };
+  const response = await fetch(origin + "/api/listings/1/photo");
+  assertJson(response, 502);
+  assert.equal(response.headers.get("cache-control"), null);
+  assert.deepEqual(await response.json(), { error: "Upstream service unavailable" });
 });
