@@ -7,10 +7,10 @@ if (!["http:", "https:"].includes(base.protocol) || base.username || base.passwo
 }
 const checks = [
   { path: "/api/catalog", status: 200, array: true },
-  { path: "/api/me", status: 401 },
-  { path: "/api/me", status: 401, invalid: true },
-  { path: "/api/admin/stats", status: 401 },
-  { path: "/api/admin/stats", status: 401, invalid: true }
+  { path: "/api/me", status: 401, noStore: true },
+  { path: "/api/me", status: 401, noStore: true, invalid: true },
+  { path: "/api/admin/stats", status: 401, noStore: true },
+  { path: "/api/admin/stats", status: 401, noStore: true, invalid: true }
 ];
 let failures = 0;
 for (const check of checks) {
@@ -23,8 +23,9 @@ for (const check of checks) {
     });
     let pass = response.status === check.status;
     if (check.array && pass) pass = Array.isArray(await response.json());
+    if (check.noStore) pass = pass && response.headers.get("cache-control") === "no-store";
     if (!pass) failures++;
-    console.log(`${pass ? "PASS" : "FAIL"} ${name}: HTTP ${response.status}, attendu ${check.status}`);
+    console.log(`${pass ? "PASS" : "FAIL"} ${name}: HTTP ${response.status}, attendu ${check.status}${check.noStore ? "; Cache-Control: " + response.headers.get("cache-control") : ""}`);
   } catch (error) {
     failures++;
     console.error(`FAIL ${name}: ${error.message}`);
