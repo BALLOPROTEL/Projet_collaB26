@@ -37,7 +37,7 @@ Collector.shop est une marketplace C2C d'objets de collection. La politique prot
 | A11 | Docker Compose | Exécution locale, volumes | Critique | Nouhaila | Healthchecks présents ; durcissement et scan images |
 | A12 | GitHub Actions / runners ; Jenkins local | Code, builds, secrets CI | Critique | Nouhaila | Scans GitHub Actions exécutés ; main protégé ; isolation Jenkins et droits à revoir |
 | A13 | Kubernetes / Kind | Orchestration cible | Critique | Yvan / Nouhaila | À démontrer ; RBAC, NetworkPolicy si CNI compatible, pods non privilégiés |
-| A14 | Monolithe historique apps/api | Code et dépendances historiques | Modérée | Seydou | Inventorier et scanner tant qu'il reste au dépôt |
+| A14 | Monolithe historique apps/api (archive Git) | Code et dépendances historiques | Modérée | Seydou | Retiré de l'arbre actif en FINAL-07 ; historique et preuves #61 conservés. Ne pas redéployer. |
 | A15 | Paiement, chat, modération, fraude | Transactions et échanges privés | Critique | Roger / Seydou | Fonctionnalités cibles, non démontrées dans le prototype actuel |
 
 Les tags d'images ci-dessus proviennent de `compose.yaml` ; versions exactes des dépendances à relever depuis les lockfiles, digest des images et SBOM. Ajouter pour chaque actif : environnement, version/digest, propriétaire, exposition, dépendances, données, date de revue et statut. Mise à jour à chaque PR modifiant l'architecture et revue mensuelle proposée.

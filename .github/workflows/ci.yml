@@ -38,8 +38,13 @@ jobs:
         run: |
           set -euo pipefail
 
-          for file in README.md .gitlab-ci.yml .github/workflows/ci.yml Jenkinsfile compose.yaml compose.jenkins.yaml compose.sonarqube.yaml sonar-project.properties infra/jenkins/Dockerfile infra/jenkins/jenkins.yaml infra/keycloak/collector-realm.json scripts/test-microservices.sh scripts/test-performance.mjs scripts/security-smoke.mjs tests/e2e/collector.spec.js docs/04-devops/demo-github-actions.md docs/04-devops/demo-gitlab-ci.md docs/04-devops/demo-kind.md infra/k8s/kustomization.yaml scripts/kind-up.sh scripts/kind-smoke.sh scripts/kind-down.sh; do
+          for file in README.md package-lock.json .github/workflows/ci.yml Jenkinsfile sonar-cloud.properties compose.yaml compose.jenkins.yaml compose.sonarqube.yaml sonar-project.properties infra/jenkins/Dockerfile infra/jenkins/jenkins.yaml infra/keycloak/collector-realm.json scripts/test-microservices.sh scripts/test-performance.mjs scripts/security-smoke.mjs tests/e2e/collector.spec.js docs/04-devops/demo-github-actions.md docs/04-devops/demo-gitlab-ci.md docs/04-devops/demo-kind.md infra/k8s/kustomization.yaml scripts/kind-up.sh scripts/kind-smoke.sh scripts/kind-down.sh; do
             test -f "$file"
+          done
+
+          # Historical implementations are retained in Git history, not the active tree.
+          for obsolete in apps/api .gitlab-ci.yml compose.sonar.yaml .github/workflows/legacy-api-recipe.yml; do
+            test ! -e "$obsolete"
           done
 
           jq empty infra/keycloak/collector-realm.json

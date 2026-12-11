@@ -162,17 +162,3 @@ test("Catalog database initialization and seed", async (t) => {
 
   assert.equal(query.mock.callCount(), 7);
 });
-
-test("Legacy API database initialization", async (t) => {
-  const { pool, initDb } = await import(
-    "../../apps/api/src/db.js"
-  );
-
-  const query = t.mock.method(pool, "query", async () => ({
-    rows: [{ count: 0 }]
-  }));
-
-  await initDb();
-
-  assert.equal(query.mock.callCount(), 4);
-});
