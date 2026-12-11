@@ -6,6 +6,7 @@ import { noStore } from "../../shared/http-cache.js";
 
 const app = express();
 app.disable("x-powered-by");
+app.set("json escape", true);
 const port = Number(process.env.PORT ?? 3000);
 const catalogUrl = process.env.CATALOG_SERVICE_URL ?? "http://localhost:3001";
 const listingUrl = process.env.LISTING_SERVICE_URL ?? "http://localhost:3002";
@@ -24,6 +25,7 @@ function headersFor(req) {
 }
 
 async function proxy(req, res, target, { photo = false } = {}) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
   try {
     const response = await fetch(target, {
       method: req.method,
@@ -32,17 +34,35 @@ async function proxy(req, res, target, { photo = false } = {}) {
     });
     if (photo && response.ok) {
       if (response.headers.get("content-type") !== "image/webp") {
+        await response.body?.cancel();
         return res.status(502).json({ error: "Unexpected photo format" });
       }
+      const bytes = Buffer.from(await response.arrayBuffer());
       res.setHeader("Content-Type", "image/webp");
-      res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cache-Control", "public, max-age=3600");
-      return res.status(response.status).send(Buffer.from(await response.arrayBuffer()));
+      return res.status(response.status).send(bytes);
     }
-    const text = await response.text();
-    const contentType = response.headers.get("content-type");
-    if (contentType) res.setHeader("content-type", contentType);
-    res.status(response.status).send(text);
+    // The photo endpoint returns a plain-text 404 when no image exists.
+    if (photo && response.status === 404) {
+      await response.body?.cancel();
+      return res.status(404).json({ error: "Photo not found" });
+    }
+    if ([204, 205, 304].includes(response.status)) {
+      return res.status(response.status).end();
+    }
+    const contentType = response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+    if (contentType !== "application/json") {
+      await response.body?.cancel();
+      return res.status(502).json({ error: "Unexpected upstream content type" });
+    }
+    if (req.method === "HEAD") {
+      return res.status(response.status).type("application/json").end();
+    }
+    const body = await response.json().catch(() => undefined);
+    if (body === undefined) {
+      return res.status(502).json({ error: "Invalid upstream JSON" });
+    }
+    return res.status(response.status).json(body);
   } catch (error) {
     console.error("Gateway proxy error:", error.message);
     res.status(502).json({ error: "Upstream service unavailable" });
