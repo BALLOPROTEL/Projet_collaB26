@@ -149,7 +149,24 @@ Baseline : `main@02f2f56da2d81d76f44af2cc8c1892ae505e49a3`, [CI main](https://gi
 |---|---|---|
 | Exceptions CVE Trivy, portée globale actuelle | R09/R10 | #37/#22, expiration 31/01/2027, pas de prolongation implicite |
 | Dérogations HTTP locales SonarCloud | R03/R24 | #41/#45, fin de démonstration, accord Oumou attendu |
-| ZAP 10049 : 1 règle, 3 occurrences | R03/R20 | FINAL-05-D : distinguer cache public légitime et réponses privées, corriger si nécessaire |
+| ZAP 10049 : 1 règle, 3 occurrences publiques | R03 ; R22 seulement pour l'analyse distincte du cache Redis | #49/#50 : no-store privé testé en PR, cache photo public conservé ; pas de fuite démontrée ni de preuve de défaut de traçabilité R20. |
 | Métriques SonarCloud main divergentes | R09/R17/R20 | #41 : réconcilier analyse et périmètre avant bilan |
 
 Validation attendue : Oumou (sécurité), Nouhaila (CI/exploitation), Yvan (architecture), Roger (risques métier) et Lead Dev. Les cotations et décisions d'acceptation restent à valider collectivement.
+
+## 8. Suivi des remédiations proposées — 11/12/2026
+
+Baseline main inchangée : 02f2f56d. Le registre initial et les scores résiduels cibles des sections 3 et 4 sont conservés sans changement. Les lignes ci-dessous complètent la photographie du 10/12, elles ne ferment aucun risque.
+
+| Risques | Remédiations et preuves en branche | Restant avant clôture |
+|---|---|---|
+| R03, R05 | #50 cache privé no-store ; #56 rendu DOM sûr ; #58 contrat JSON du Gateway. CI vertes, tests de refus et fixtures inertes. | Certification combinée, analyse main, CSP et revue des données/TLS ; pas d'exploit démontré. |
+| R08, R12, R19, R24 | #60 externalise les identifiants PostgreSQL, CI/Kind/monitoring/image Jenkins verts, garde contre écrasement. | Migration et rotation réelles sauvegardées ; restauration testée, historique Git et autres secrets de démo à examiner ; Jenkins réel. |
+| R09 | #53 npm audit 0 en branche ; #62/#64 npm ci verrouillé sans scripts, API historique isolée. | Recette consolidée avec lockfile #53, revue overrides temporaires, veille amont. |
+| R10 | #62 Trivy filtré sans HIGH/CRITICAL sur images actives ; #64 scan legacy non filtré sans HIGH/CRITICAL. | #37 synchronisation et rapport brut Keycloak ; deux exceptions expirant le 31/01/2027. |
+| R11, R17 | #66 HTTPS initial/redirections Jenkins testés ; #67 assertions distribuées et gestion de rejet du démarrage, 32 tests + 8 E2E, CI verte. | Exécution Jenkins réelle, contrôles de protection, isolation des agents ; tests de panne et reprise consolidés. |
+| R16 | #48 audience dédiée, signature et expiration, CI/Kind verts. | Fusion, vrai jeton autre audience, configuration realm existant et preuve post-fusion. |
+| R20 | Les rapports et leur provenance sont recensés dans controles-devsecops.md. | Vérifier audit/logs corrélés, rétention et alertes de sécurité ; ne pas assimiler le cache HTTP à un défaut de traçabilité. |
+| R22 | Recette Redis verte sur les PR concernées. | Isolation, ACL, TTL/invalidation et panne Redis ; #50 ne change pas Redis. |
+
+Le libellé historique R03-R20 du ticket #49 est imprécis : le risque direct du cache privé est R03, R20 concerne la traçabilité. Aucun score n'est recalculé automatiquement à partir de la CI. Tous les autres risques restent soumis aux exigences précédentes, notamment les fonctions métier cibles non certifiées.

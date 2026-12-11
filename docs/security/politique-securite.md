@@ -1,6 +1,6 @@
 # Politique de sécurité — Collector.shop
 
-**Responsable : Oumou — Sécurité | Issue : #22 | Version : 1.1 | Statut : actualisation soumise à revue d'Oumou et de l'équipe**
+**Responsable : Oumou — Sécurité | Issue : #22 | Version : 1.2 | Statut : actualisation soumise à revue d'Oumou et de l'équipe**
 
 ## 1. Objectif et périmètre
 
@@ -184,10 +184,16 @@ Oumou pilote exigences, registre et analyse des résultats ; Nouhaila intègre C
 
 ## 11. Décisions et risques résiduels — FINAL-05-B
 
-- GitHub Actions est le pipeline de référence ; Jenkins local est le démonstrateur comparatif (preuves #3/#4 au SHA historique e6d7284), GitLab CI est une archive. Keycloak demeure l'IdP unique du prototype ; Auth0 est limité au démonstrateur séparé, dont la recette 12/12 est documentée dans #45 (preuves complémentaires et validation sécurité encore attendues).
-- Ne pas confondre le contrôle d'audience du démonstrateur avec le prototype : `services/listing-service/src/auth.js` appelle `jwtVerify(token, jwks, { issuer })` sans option audience explicite. R16 reste ouvert : définir audience dédiée et tester rejet d'un JWT valide d'un autre client, avec recette nominale. À traiter avant toute exposition réelle ; ne pas assouplir le contrôle actuel.
+- GitHub Actions est le pipeline de référence ; Jenkins local est le démonstrateur comparatif (preuves #3/#4 au SHA historique e6d7284), GitLab CI est une archive. Keycloak demeure l'IdP unique du prototype ; Auth0 est limité au démonstrateur séparé, dont les six résultats Keycloak déclarés et six résultats Auth0 transmis sont documentés dans #45 (archivage Keycloak, héritage Auth0 et validation sécurité encore attendus).
+- Ne pas confondre le contrôle d'audience du démonstrateur avec le prototype : `services/listing-service/src/auth.js` appelle `jwtVerify(token, jwks, { issuer })` sans option audience explicite. R16 reste ouvert sur main. #48 propose une audience dédiée et des tests JWT négatifs à signatures de fixture ; CI, Kind et monitoring verts. Le rejet d'un vrai jeton Keycloak d'audience incorrecte et la configuration du realm existant restent à vérifier.
 - Les deux CVE Keycloak (CVE-2026-91403 et CVE-2026-102554) ont des exceptions Trivy jusqu'au 31/01/2027. Leur portée actuelle est globale à toutes les images scannées ; #37 propose la limitation à Keycloak et un rapport non filtré. Leur correction effective et l'accord de l'équipe restent à vérifier. Les deux risques HTTP Sonar (#41) sont indépendants, limités au démonstrateur loopback à comptes fictifs, avec arrêt après usage et validation Oumou attendue. Aucune nouvelle exception accordée ici.
-- ZAP baseline local : avertissement 10049 (contenu potentiellement stockable/cacheable) à qualifier. Le scan passif et les tests existants ne certifient ni l'absence de vulnérabilité ni les fonctions métier cibles. Le registre conserve les risques sans réduire arbitrairement leurs scores.
+- ZAP baseline local : alerte informative 10049, trois occurrences sur /, /robots.txt et /sitemap.xml ; aucune fuite de réponse privée reproduite. #50 ajoute no-store privé, conserve le cache photo public ; combinaison #58/#62 à vérifier. Le scan passif et les tests existants ne certifient ni l'absence de vulnérabilité ni les fonctions métier cibles. Le registre conserve les risques sans réduire arbitrairement leurs scores.
 - En cas d'incident : signalement interne sans données sensibles, qualification par Oumou, confinement coordonné avec Nouhaila, correction et tests par Lead Dev, décision de reprise et retour d'expérience. Ne pas utiliser les comptes de démonstration hors environnement isolé.
 
 La livraison pédagogique exige les contrôles CI attendus verts, preuves datées et risques résiduels documentés ; l'exposition à des données réelles reste interdite tant que les risques critiques concernés ne sont pas traités et les protections cibles validées.
+
+## 12. Point de consolidation — 11/12/2026
+
+Sur main 02f2f56d, l'inventaire SonarCloud global compte 24 issues ouvertes (6 BLOCKER, 18 MAJOR), avec new_violations=0. Les correctifs couvrant ces 24 clés ont passé leurs CI individuelles (#56, #58, #60, #62, #64, #66, #67) ; aucune clôture sur main n'est encore confirmée. #53 propose un audit npm à zéro et des overrides de couverture temporaires hors plages amont, testés sur Node 20.20.2/npm 10.8.2 ; réexaminer lors des mises à jour amont. L'API historique reste hors prototype. Les anciennes valeurs PostgreSQL figurent encore dans l'historique ; prévoir migration/rotation avec sauvegarde, sans effacer les volumes. Les exceptions Keycloak et les deux dérogations HTTP locales restent distinctes, à revoir avec leurs responsables et échéances. Voir les [preuves de consolidation](controles-devsecops.md#7-point-de-consolidation--11122026).
+
+La validation technique des branches ne vaut ni validation collective, ni fusion, ni certification de production. Respecter les règles de protection et l'accord du Lead Dev ; ne pas déclencher de demande automatique de revue individuelle pour documenter cet état. La recette Jenkins réelle, la migration PostgreSQL et la vérification des risques résiduels restent à effectuer avant clôture de #22.
