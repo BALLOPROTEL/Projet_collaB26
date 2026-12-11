@@ -288,6 +288,51 @@ test("ADMIN accède à une vue d'administration lisible", async ({ page }, testI
   await capturePanel(page, "#admin-panel", testInfo.outputPath("ux-admin.png"));
 });
 
+
+for (const account of [
+  { username: "user1", password: "User123!", role: "USER" },
+  { username: "admin1", password: "Admin123!", role: "ADMIN" }
+]) {
+  test(account.role + " se déconnecte et retrouve une session anonyme", async ({ page }) => {
+    const [profileResponse] = await Promise.all([
+      page.waitForResponse(response =>
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname === "/api/me" &&
+        response.status() === 200
+      ),
+      login(page, account.username, account.password)
+    ]);
+    const profileUrl = profileResponse.url();
+    await expect(page.locator("#profile-trigger-label")).toHaveText(account.username);
+    await expect(page.locator("#private-area")).toBeVisible();
+    await page.locator("#profile-trigger").click();
+    await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
+
+    await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
+    await expect(page.locator("#auth-status")).toHaveAttribute("data-ready", "true");
+    for (const selector of ["#private-area", "#account-panel", "#listing-panel", "#admin-panel", "#profile-menu-wrap"]) {
+      await expect(page.locator(selector)).toBeHidden();
+    }
+    await expect(page.locator("article.card").first()).toBeVisible();
+
+    for (const url of [profileUrl, new URL("admin/stats", profileUrl).href]) {
+      const response = await page.request.get(url);
+      expect(response.status()).toBe(401);
+      expect(response.headers()["cache-control"]).toBe("no-store");
+    }
+
+    // A real new navigation and login prompt prove that the browser SSO session is gone.
+    // This does not claim revocation of previously issued bearer tokens.
+    await page.reload();
+    await expect(page.locator("#auth-status")).toHaveAttribute("data-ready", "true");
+    await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
+    await page.getByRole("button", { name: "Se connecter" }).click();
+    await page.waitForURL(url => url.origin === keycloakOrigin);
+    await expect(page.locator("#username")).toBeVisible();
+    await expect(page.locator("#password")).toBeVisible();
+  });
+}
+
 test("le profil affiche littéralement les balises reçues de l'API", async ({ page }) => {
   const username = '<b data-security-fixture="profile">Exemple</b>';
   await page.route("**/api/me", async route => {
