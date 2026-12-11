@@ -88,11 +88,16 @@ jobs:
           npm run test:coverage
           test -s coverage/lcov.info
 
+      - name: Keycloak validator unit tests and Python coverage
+        run: bash scripts/test-keycloak-validator-coverage.sh
+
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
-          path: coverage/lcov.info
+          path: |
+            coverage/lcov.info
+            coverage/python-coverage.xml
           if-no-files-found: error
           retention-days: 7
 
@@ -141,6 +146,7 @@ jobs:
             exit 1
           fi
           test -s coverage/lcov.info
+          test -s coverage/python-coverage.xml
           test -s sonar-cloud.properties
 
       - name: Analyze and enforce Quality Gate
@@ -213,7 +219,7 @@ jobs:
 
           test -s "$raw/semgrep.json"
 
-          jq '{results: [.results[] | {check_id, path, start, end, severity: .extra.severity}], error_count: (.errors | length)}' \
+          jq '{results: [.results[] | {check_id, path, start, end, severity: .extra.severity}], error_count: (.errors | length), errors: [.errors[]? | {type, code, level, path, spans: [.spans[]? | {file, start: {line: .start.line, col: .start.col}, end: {line: .end.line, col: .end.col}}]}]}' \
             "$raw/semgrep.json" > security-reports/semgrep.json
 
           exit "$result"
@@ -305,6 +311,28 @@ jobs:
               --output "/reports/${filename}-sbom.json" \
               "$image" || blocked=1
 
+            # Preserve a raw HIGH/CRITICAL report for Keycloak before applying
+            # the two existing, expiring exceptions. Scanner errors still block.
+            # Do not apply Keycloak's exceptions to any other image.
+            ignorefile=/dev/null
+            if [ "$image" = "collector-keycloak:demo" ]; then
+              docker run --rm \
+                -v /var/run/docker.sock:/var/run/docker.sock \
+                -v "$PWD/security-reports:/reports" \
+                -v collector-trivy-cache:/root/.cache/trivy \
+                "$TRIVY_IMAGE" image \
+                --image-src docker \
+                --ignorefile /dev/null \
+                --scanners vuln \
+                --severity HIGH,CRITICAL \
+                --exit-code 0 \
+                --format json \
+                --output "/reports/${filename}-unfiltered-vulnerabilities.json" \
+                "$image" || blocked=1
+              test -s "security-reports/${filename}-unfiltered-vulnerabilities.json" || blocked=1
+              ignorefile=/.trivyignore
+            fi
+
             docker run --rm \
               -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$PWD/security-reports:/reports" \
@@ -312,7 +340,7 @@ jobs:
               -v collector-trivy-cache:/root/.cache/trivy \
               "$TRIVY_IMAGE" image \
               --image-src docker \
-              --ignorefile /.trivyignore \
+              --ignorefile "$ignorefile" \
               --scanners vuln \
               --severity HIGH,CRITICAL \
               --exit-code 1 \
@@ -326,6 +354,11 @@ jobs:
 
       - name: Start microservices
         run: docker compose up -d --wait --wait-timeout 180
+
+      - name: Verify Keycloak system truststore evidence
+        run: |
+          set -o pipefail
+          bash tests/keycloak/test-truststore.sh | tee security-reports/keycloak-truststore.txt
 
       - name: Verify runtime dependency scope
         run: bash scripts/test-runtime-dependencies.sh
