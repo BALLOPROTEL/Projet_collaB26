@@ -1,0 +1,92 @@
+name: EXPERIMENT — SonarCloud read-only inventory (#41)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/sonar-triage-probe.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonar-triage-41
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    if: github.head_ref == 'experiment/sonar-triage-41' && github.event.pull_request.head.repo.full_name == github.repository
+    name: Query public SonarCloud project without secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Read current public issue and analysis metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p sonar-evidence
+          node --input-type=module <<'JS'
+          import { writeFileSync } from 'node:fs';
+          const project = 'BALLOPROTEL_Projet_collaB26';
+          const out = 'sonar-evidence/';
+          const save = (name, value) => writeFileSync(out + name + '.json', JSON.stringify(value, null, 2) + '\n');
+          async function get(path, params) {
+            const url = new URL(path, 'https://sonarcloud.io');
+            url.search = new URLSearchParams(params).toString();
+            const r = await fetch(url, { signal: AbortSignal.timeout(20000), redirect: 'error' });
+            const data = await r.json().catch(() => null);
+            if (!r.ok || !data || data.errors) throw new Error('HTTP ' + r.status + ': ' + JSON.stringify(data?.errors ?? 'non-JSON response'));
+            return data;
+          }
+          const results = [];
+          async function record(name, fn) {
+            try {
+              const data = await fn();
+              save(name, data);
+              results.push({ name, ok: true, total: data.total ?? data.paging?.total });
+            } catch (e) {
+              results.push({ name, ok: false, error: e.message });
+            }
+          }
+          const issueView = i => ({ key: i.key, rule: i.rule, component: i.component, line: i.line, message: i.message, severity: i.severity, type: i.type, status: i.status, issueStatus: i.issueStatus, resolution: i.resolution, impacts: i.impacts, creationDate: i.creationDate, updateDate: i.updateDate, cleanCodeAttribute: i.cleanCodeAttribute });
+          async function issues(params) {
+            const all = [];
+            let total;
+            for (let p = 1; p <= 50; p++) {
+              const data = await get('/api/issues/search', { componentKeys: project, branch: 'main', ps: '100', p: String(p), ...params });
+              if (!Array.isArray(data.issues)) throw new Error('Missing issue list');
+              total = data.paging?.total ?? data.total;
+              if (!Number.isInteger(total)) throw new Error('Missing issue count');
+              all.push(...data.issues.map(issueView));
+              if (all.length >= total || !data.issues.length) break;
+            }
+            if (all.length !== total || new Set(all.map(i => i.key)).size !== all.length) throw new Error('Incomplete or inconsistent pagination');
+            return { total, issues: all };
+          }
+          await record('open-all', () => issues({ resolved: 'false' }));
+          await record('new-open', () => issues({ resolved: 'false', sinceLeakPeriod: 'true' }));
+          await record('new-open-alternative', () => issues({ issueStatuses: 'OPEN,CONFIRMED', inNewCodePeriod: 'true' }));
+          await record('accepted-identity', () => issues({ issues: 'AaJha_K9dTQR7A1xFGCt,AaJha_K9dTQR7A1xFGCu' }));
+          await record('measures', async () => {
+            const d = await get('/api/measures/component', { component: project, branch: 'main', metricKeys: 'violations,new_violations,new_coverage,new_duplicated_lines_density,new_security_hotspots' });
+            return { component: d.component?.key, measures: d.component?.measures };
+          });
+          await record('quality-gate', () => get('/api/qualitygates/project_status', { projectKey: project, branch: 'main' }));
+          await record('analysis-history', async () => {
+            const d = await get('/api/project_analyses/search', { project, branch: 'main', ps: '20' });
+            return { paging: d.paging, analyses: d.analyses?.map(a => ({ key: a.key, date: a.date, revision: a.revision, projectVersion: a.projectVersion, events: a.events?.map(e=>({category:e.category,name:e.name})) })) };
+          });
+          save('results', { project, branch: 'main', capturedAt: new Date().toISOString(), results });
+          console.log(JSON.stringify(results, null, 2));
+          if (!results.find(x => x.name === 'open-all')?.ok) process.exitCode = 1;
+          JS
+      - name: Upload read-only inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonar-triage-41
+          path: sonar-evidence/
+          retention-days: 7
+          if-no-files-found: error
